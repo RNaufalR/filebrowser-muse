@@ -8,6 +8,11 @@ export async function get(id: number) {
   return fetchJSON<IUser>(`/api/users/${id}`, {});
 }
 
+/** Invalidate every session of the current user (item 59). */
+export async function revokeSessions() {
+  await fetchURL(`/api/revoke-sessions`, { method: "POST" });
+}
+
 export async function create(user: IUser, currentPassword: string) {
   const res = await fetchURL(`/api/users`, {
     method: "POST",

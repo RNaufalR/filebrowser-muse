@@ -34,6 +34,20 @@
     <div>
       <p class="name">{{ name }}</p>
 
+      <p
+        v-if="tagInfo && (tagInfo.tags.length > 0 || tagInfo.color)"
+        class="tagline"
+      >
+        <span
+          v-if="tagInfo.color"
+          class="tag-dot"
+          :style="{ background: tagColorHex }"
+        ></span>
+        <span v-for="tg in tagInfo.tags" :key="tg" class="tag-chip">{{
+          tg
+        }}</span>
+      </p>
+
       <p v-if="prefs.columns.size && isDir" class="size" data-order="-1">
         {{ folderSize === undefined ? "…" : filesize(folderSize) }}
       </p>
@@ -54,7 +68,7 @@
 import { useAuthStore } from "@/stores/auth";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
-import { usePreferencesStore } from "@/stores/preferences";
+import { TAG_COLORS, usePreferencesStore } from "@/stores/preferences";
 
 import { enableThumbs } from "@/utils/constants";
 import { filesize } from "@/utils";
@@ -92,6 +106,13 @@ const authStore = useAuthStore();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
 const prefs = usePreferencesStore();
+
+const tagInfo = computed(() =>
+  props.path ? prefs.tagFor(props.path) : undefined
+);
+const tagColorHex = computed(
+  () => TAG_COLORS[tagInfo.value?.color ?? ""] ?? TAG_COLORS.gray
+);
 
 const typeLabel = computed(() => {
   if (props.isDir) return "Folder";
@@ -424,3 +445,26 @@ const handleTouchMove = (event: TouchEvent) => {
   }
 };
 </script>
+
+<style scoped>
+.tagline {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  flex-wrap: wrap;
+}
+
+.tag-dot {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.tag-chip {
+  background: var(--surfaceSecondary, rgba(127, 127, 127, 0.2));
+  border-radius: 1em;
+  padding: 0.05em 0.55em;
+  font-size: 0.85em;
+}
+</style>

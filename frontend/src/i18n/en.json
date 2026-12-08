@@ -15,6 +15,7 @@
     "folder": "Folder",
     "fullScreen": "Toggle full screen",
     "hideDotfiles": "Hide dotfiles",
+    "import": "Import",
     "info": "Info",
     "more": "More",
     "move": "Move",
@@ -192,7 +193,9 @@
     "forbiddenError": "Forbidden Error",
     "currentPassword": "Your password",
     "currentPasswordMessage": "Enter your password to validate this action.",
-    "deleteMessageSummary": "Total size: {size}. This cannot be undone.",
+    "deleteMessageSummary": "Total size: {size}.",
+    "deleteToTrashNote": "The item(s) will be moved to the recycle bin, where they can be restored.",
+    "deletePermanentNote": "This deletion is permanent and cannot be undone.",
     "deleteMessageNamed": "Are you sure you wish to delete \"{name}\"?",
     "batchRename": "Batch Rename",
     "batchRenameMessage": "Applies to {count} selected items. Operations run in order: find/replace, prefix, then suffix (before the extension).",
@@ -203,7 +206,14 @@
     "preview": "Preview",
     "noChange": "Name unchanged",
     "fullPath": "Full path",
-    "copyPath": "Copy path"
+    "copyPath": "Copy path",
+    "importUrl": "Import from URL",
+    "importUrlMessage": "The server will download the file from this URL into the chosen folder:",
+    "importUrlPlaceholder": "https://example.com/file.zip",
+    "maxDownloads": "Maximum downloads (0 = unlimited)",
+    "tags": "Tags",
+    "tagsPlaceholder": "Comma-separated tags, e.g. important, work",
+    "noColor": "No colour"
   },
   "search": {
     "images": "Images",
@@ -233,6 +243,10 @@
     "brandingDirectoryPath": "Branding directory path",
     "brandingHelp": "You can customize how your File Browser instance looks and feels by changing its name, replacing the logo, adding custom styles and even disable external links to GitHub.\nFor more information about custom branding, please check out the {0}.",
     "changePassword": "Change Password",
+    "sessions": "Sessions",
+    "revokeSessions": "Log out from all devices",
+    "revokeSessionsMessage": "Invalidate every active session for your account. You will need to log in again on all devices, including this one.",
+    "revokeSessionsConfirm": "Log out from all devices now?",
     "commandRunner": "Command runner",
     "commandRunnerHelp": "Here you can set commands that are executed in the named events. You must write one per line. The environment variables {0} and {1} will be available, being {0} relative to {1}. For more information about this feature and the available environment variables, please read the {2}.",
     "commandsUpdated": "Commands updated!",
@@ -332,7 +346,11 @@
     "recent": "Recent",
     "favorites": "Favourites",
     "search": "Search",
-    "insights": "Insights"
+    "insights": "Insights",
+    "trash": "Recycle Bin",
+    "audit": "Audit Log",
+    "importUrl": "Import from URL",
+    "duplicates": "Duplicates"
   },
   "success": {
     "linkCopied": "Link copied!"
@@ -352,7 +370,8 @@
     "audio": "Audio",
     "document": "Documents",
     "archive": "Archives",
-    "code": "Code"
+    "code": "Code",
+    "byTag": "Tag"
   },
   "dashboard": {
     "title": "Overview",
@@ -397,5 +416,42 @@
     "totalFiles": "Total files",
     "totalSize": "Total size",
     "empty": "No files yet"
+  },
+  "trash": {
+    "title": "Recycle Bin",
+    "subtitle": "Deleted items are kept here until you restore or permanently delete them",
+    "empty": "The recycle bin is empty",
+    "restore": "Restore",
+    "deletePermanently": "Delete permanently",
+    "emptyTrash": "Empty recycle bin",
+    "originalLocation": "Original location",
+    "deletedAt": "Deleted",
+    "confirmDelete": "Permanently delete \"{name}\"? This cannot be undone.",
+    "confirmEmpty": "Permanently delete everything in the recycle bin? This cannot be undone."
+  },
+  "audit": {
+    "title": "Audit Log",
+    "subtitle": "Logins, uploads, moves, deletions, shares and downloads",
+    "empty": "No audit entries yet",
+    "adminOnly": "The audit log is only available to administrators",
+    "refresh": "Refresh",
+    "time": "Time",
+    "user": "User",
+    "action": "Action",
+    "path": "Path",
+    "status": "Status",
+    "ip": "IP"
+  },
+  "duplicates": {
+    "title": "Duplicate Finder",
+    "subtitle": "Files with the same name and size inside {folder}",
+    "warning": "The scan walks this folder recursively; on very large folders it may take a while.",
+    "scanning": "Scanning folder…",
+    "empty": "No duplicate candidates found in this folder",
+    "verifyAll": "Verify with checksum",
+    "verifying": "Verifying {done}/{total}",
+    "confirmed": "Identical",
+    "possible": "Possible duplicate",
+    "wasted": "wasted {size}"
   }
 }

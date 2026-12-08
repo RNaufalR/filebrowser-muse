@@ -114,6 +114,14 @@
           v-model.trim="password"
           tabindex="3"
         />
+        <p>{{ $t("prompts.maxDownloads") }}</p>
+        <input
+          class="input input--block"
+          type="number"
+          min="0"
+          v-model.number="maxDownloads"
+          tabindex="4"
+        />
       </div>
 
       <div class="card-action">
@@ -158,6 +166,7 @@ export default {
       links: [],
       clip: null,
       password: "",
+      maxDownloads: 0,
       listing: true,
     };
   },
@@ -220,18 +229,13 @@ export default {
     },
     submit: async function () {
       try {
-        let res = null;
-
-        if (!this.time) {
-          res = await api.share.create(this.url, this.password);
-        } else {
-          res = await api.share.create(
-            this.url,
-            this.password,
-            this.time,
-            this.unit
-          );
-        }
+        const res = await api.share.create(
+          this.url,
+          this.password,
+          this.time ? this.time : "",
+          this.unit,
+          this.maxDownloads || 0
+        );
 
         this.links.push(res);
         this.sort();
@@ -239,6 +243,7 @@ export default {
         this.time = 0;
         this.unit = "hours";
         this.password = "";
+        this.maxDownloads = 0;
 
         this.listing = true;
       } catch (e) {

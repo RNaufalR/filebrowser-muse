@@ -27,6 +27,8 @@ interface Share {
   userID?: number;
   hasPassword?: boolean;
   username?: string;
+  maxDownloads?: number;
+  downloads?: number;
 }
 
 interface SearchParams {

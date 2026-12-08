@@ -21,6 +21,12 @@
       <p v-if="isListing && totalSize > 0" class="delete-summary">
         {{ $t("prompts.deleteMessageSummary", { size: humanSize }) }}
       </p>
+      <p v-if="!inTrash" class="delete-note">
+        {{ $t("prompts.deleteToTrashNote") }}
+      </p>
+      <p v-else class="delete-note delete-note--permanent">
+        {{ $t("prompts.deletePermanentNote") }}
+      </p>
     </div>
     <div class="card-action">
       <button
@@ -49,6 +55,8 @@
 <script>
 import { mapActions, mapState, mapWritableState } from "pinia";
 import { files as api } from "@/api";
+import { removePrefix } from "@/api/utils";
+import { isTrashPath, moveToTrash } from "@/utils/trash";
 import buttons from "@/utils/buttons";
 import { filesize } from "@/utils";
 import { useFileStore } from "@/stores/file";
@@ -81,6 +89,10 @@ export default {
     humanSize() {
       return filesize(this.totalSize);
     },
+    inTrash() {
+      if (this.isListing) return isTrashPath(this.req?.path ?? "");
+      return isTrashPath(decodeURIComponent(removePrefix(this.$route.path)));
+    },
   },
   methods: {
     ...mapActions(useLayoutStore, ["closeHovers"]),
@@ -89,7 +101,16 @@ export default {
 
       try {
         if (!this.isListing) {
-          await api.remove(this.$route.path);
+          const path = decodeURIComponent(removePrefix(this.$route.path));
+          if (isTrashPath(path)) {
+            await api.remove(this.$route.path);
+          } else {
+            await moveToTrash({
+              url: this.$route.path,
+              name: path.split("/").filter(Boolean).pop() ?? path,
+              path,
+            });
+          }
           buttons.success("delete");
 
           this.currentPrompt?.confirm();
@@ -105,7 +126,10 @@ export default {
 
         const promises = [];
         for (const index of this.selected) {
-          promises.push(api.remove(this.req.items[index].url));
+          const item = this.req.items[index];
+          promises.push(
+            isTrashPath(item.path) ? api.remove(item.url) : moveToTrash(item)
+          );
         }
 
         await Promise.all(promises);
@@ -134,6 +158,15 @@ export default {
 }
 
 .delete-summary {
+  font-weight: 600;
+}
+
+.delete-note {
+  color: var(--textSecondary);
+}
+
+.delete-note--permanent {
+  color: var(--red);
   font-weight: 600;
 }
 </style>

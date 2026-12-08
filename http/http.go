@@ -36,6 +36,7 @@ func NewHandler(
 			next.ServeHTTP(w, r)
 		})
 	})
+	r.Use(auditMiddleware)
 	index, static := getStaticHandlers(store, server, assetsFs)
 
 	monkey := func(fn handleFunc, prefix string) http.Handler {
@@ -52,6 +53,8 @@ func NewHandler(
 	api.Handle("/login", monkey(loginHandler(tokenExpirationTime), ""))
 	api.Handle("/signup", monkey(signupHandler, ""))
 	api.Handle("/renew", monkey(renewHandler(tokenExpirationTime), ""))
+	api.Handle("/revoke-sessions", monkey(revokeSessionsHandler, "")).Methods("POST")
+	api.Handle("/import", monkey(importURLHandler, "")).Methods("POST")
 
 	users := api.PathPrefix("/users").Subrouter()
 	users.Handle("", monkey(usersGetHandler, "")).Methods("GET")

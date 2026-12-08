@@ -24,20 +24,24 @@ import (
 // would be crackable offline) and the bypass Token — exposing only whether the
 // share is password-protected via HasPassword.
 type shareResponse struct {
-	Hash        string `json:"hash"`
-	Path        string `json:"path"`
-	UserID      uint   `json:"userID"`
-	Expire      int64  `json:"expire"`
-	HasPassword bool   `json:"hasPassword"`
+	Hash         string `json:"hash"`
+	Path         string `json:"path"`
+	UserID       uint   `json:"userID"`
+	Expire       int64  `json:"expire"`
+	HasPassword  bool   `json:"hasPassword"`
+	MaxDownloads int    `json:"maxDownloads"`
+	Downloads    int    `json:"downloads"`
 }
 
 func toShareResponse(l *share.Link) *shareResponse {
 	return &shareResponse{
-		Hash:        l.Hash,
-		Path:        l.Path,
-		UserID:      l.UserID,
-		Expire:      l.Expire,
-		HasPassword: l.PasswordHash != "",
+		Hash:         l.Hash,
+		Path:         l.Path,
+		UserID:       l.UserID,
+		Expire:       l.Expire,
+		HasPassword:  l.PasswordHash != "",
+		MaxDownloads: l.MaxDownloads,
+		Downloads:    l.Downloads,
 	}
 }
 
@@ -228,6 +232,7 @@ var sharePostHandler = withPermShare(func(w http.ResponseWriter, r *http.Request
 		UserID:       d.user.ID,
 		PasswordHash: string(hash),
 		Token:        token,
+		MaxDownloads: body.MaxDownloads,
 	}
 
 	if err := d.store.Share.Save(s); err != nil {

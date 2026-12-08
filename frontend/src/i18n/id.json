@@ -15,6 +15,7 @@
     "folder": "Folder",
     "fullScreen": "Layar penuh",
     "hideDotfiles": "Sembunyikan file titik",
+    "import": "Impor",
     "info": "Info",
     "more": "Lainnya",
     "move": "Pindah",
@@ -192,7 +193,9 @@
     "forbiddenError": "Kesalahan Terlarang",
     "currentPassword": "Kata sandi Anda",
     "currentPasswordMessage": "Masukkan kata sandi Anda untuk memvalidasi tindakan ini.",
-    "deleteMessageSummary": "Total ukuran: {size}. Tindakan ini tidak dapat dibatalkan.",
+    "deleteMessageSummary": "Total ukuran: {size}.",
+    "deleteToTrashNote": "Item akan dipindahkan ke tempat sampah, dan dapat dipulihkan dari sana.",
+    "deletePermanentNote": "Penghapusan ini permanen dan tidak dapat dibatalkan.",
     "deleteMessageNamed": "Anda yakin ingin menghapus \"{name}\"?",
     "batchRename": "Ubah Nama Massal",
     "batchRenameMessage": "Berlaku untuk {count} item terpilih. Operasi dijalankan berurutan: cari/ganti, awalan, lalu akhiran (sebelum ekstensi).",
@@ -203,7 +206,14 @@
     "preview": "Pratinjau",
     "noChange": "Nama tidak berubah",
     "fullPath": "Jalur lengkap",
-    "copyPath": "Salin jalur"
+    "copyPath": "Salin jalur",
+    "importUrl": "Impor dari URL",
+    "importUrlMessage": "Server akan mengunduh file dari URL ini ke folder yang dipilih:",
+    "importUrlPlaceholder": "https://contoh.com/file.zip",
+    "maxDownloads": "Batas unduhan (0 = tanpa batas)",
+    "tags": "Tag",
+    "tagsPlaceholder": "Tag dipisahkan koma, mis. penting, kerja",
+    "noColor": "Tanpa warna"
   },
   "search": {
     "images": "Gambar",
@@ -233,6 +243,10 @@
     "brandingDirectoryPath": "Path direktori branding",
     "brandingHelp": "Anda dapat menyesuaikan tampilan File Browser dengan mengubah namanya, mengganti logo, menambahkan gaya kustom, dan bahkan menonaktifkan tautan eksternal ke GitHub.\nUntuk informasi lebih lanjut tentang branding kustom, silakan lihat {0}.",
     "changePassword": "Ganti Kata Sandi",
+    "sessions": "Sesi",
+    "revokeSessions": "Keluar dari semua perangkat",
+    "revokeSessionsMessage": "Batalkan semua sesi aktif untuk akunmu. Kamu harus masuk lagi di semua perangkat, termasuk perangkat ini.",
+    "revokeSessionsConfirm": "Keluar dari semua perangkat sekarang?",
     "commandRunner": "Penjalan perintah",
     "commandRunnerHelp": "Di sini Anda dapat mengatur perintah yang dijalankan pada peristiwa tertentu. Anda harus menulis satu perintah per baris. Variabel lingkungan {0} dan {1} akan tersedia, dengan {0} relatif terhadap {1}. Untuk informasi lebih lanjut tentang fitur ini dan variabel lingkungan yang tersedia, silakan baca {2}.",
     "commandsUpdated": "Perintah diperbarui!",
@@ -332,7 +346,11 @@
     "recent": "Terbaru",
     "favorites": "Favorit",
     "search": "Pencarian",
-    "insights": "Wawasan"
+    "insights": "Wawasan",
+    "trash": "Tempat Sampah",
+    "audit": "Log Audit",
+    "importUrl": "Impor dari URL",
+    "duplicates": "Duplikat"
   },
   "success": {
     "linkCopied": "Tautan disalin!"
@@ -352,7 +370,8 @@
     "audio": "Audio",
     "document": "Dokumen",
     "archive": "Arsip",
-    "code": "Kode"
+    "code": "Kode",
+    "byTag": "Tag"
   },
   "dashboard": {
     "title": "Ringkasan",
@@ -397,5 +416,42 @@
     "totalFiles": "Total file",
     "totalSize": "Total ukuran",
     "empty": "Belum ada file"
+  },
+  "trash": {
+    "title": "Tempat Sampah",
+    "subtitle": "Item yang dihapus tersimpan di sini sampai kamu memulihkan atau menghapusnya permanen",
+    "empty": "Tempat sampah kosong",
+    "restore": "Pulihkan",
+    "deletePermanently": "Hapus permanen",
+    "emptyTrash": "Kosongkan tempat sampah",
+    "originalLocation": "Lokasi asal",
+    "deletedAt": "Dihapus",
+    "confirmDelete": "Hapus permanen \"{name}\"? Tindakan ini tidak dapat dibatalkan.",
+    "confirmEmpty": "Hapus permanen semua isi tempat sampah? Tindakan ini tidak dapat dibatalkan."
+  },
+  "audit": {
+    "title": "Log Audit",
+    "subtitle": "Login, unggahan, pemindahan, penghapusan, berbagi, dan unduhan",
+    "empty": "Belum ada entri audit",
+    "adminOnly": "Log audit hanya tersedia untuk administrator",
+    "refresh": "Muat ulang",
+    "time": "Waktu",
+    "user": "Pengguna",
+    "action": "Aksi",
+    "path": "Path",
+    "status": "Status",
+    "ip": "IP"
+  },
+  "duplicates": {
+    "title": "Pencari Duplikat",
+    "subtitle": "File dengan nama dan ukuran sama di dalam {folder}",
+    "warning": "Pemindaian menelusuri folder ini secara rekursif; pada folder yang sangat besar prosesnya bisa lama.",
+    "scanning": "Memindai folder…",
+    "empty": "Tidak ditemukan kandidat duplikat di folder ini",
+    "verifyAll": "Verifikasi dengan checksum",
+    "verifying": "Memverifikasi {done}/{total}",
+    "confirmed": "Identik",
+    "possible": "Kemungkinan duplikat",
+    "wasted": "terbuang {size}"
   }
 }

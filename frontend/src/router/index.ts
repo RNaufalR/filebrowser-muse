@@ -7,6 +7,9 @@ import Share from "@/views/Share.vue";
 import Recent from "@/views/files/Recent.vue";
 import SearchPage from "@/views/files/SearchPage.vue";
 import Insights from "@/views/files/Insights.vue";
+import Trash from "@/views/files/Trash.vue";
+import Audit from "@/views/files/Audit.vue";
+import Duplicates from "@/views/files/Duplicates.vue";
 import Users from "@/views/settings/Users.vue";
 import User from "@/views/settings/User.vue";
 import Settings from "@/views/Settings.vue";
@@ -27,6 +30,9 @@ const titles = {
   Recent: "recent.title",
   SearchPage: "searchPage.title",
   Insights: "insights.title",
+  Trash: "trash.title",
+  Audit: "audit.title",
+  Duplicates: "duplicates.title",
   Settings: "sidebar.settings",
   ProfileSettings: "settings.profileSettings",
   Shares: "settings.shareManagement",
@@ -108,6 +114,48 @@ const routes = [
         path: "",
         name: "Insights",
         component: Insights,
+      },
+    ],
+  },
+  {
+    path: "/trash",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Trash",
+        component: Trash,
+      },
+    ],
+  },
+  {
+    path: "/audit",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Audit",
+        component: Audit,
+      },
+    ],
+  },
+  {
+    path: "/duplicates",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Duplicates",
+        component: Duplicates,
       },
     ],
   },

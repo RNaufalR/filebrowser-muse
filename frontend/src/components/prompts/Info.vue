@@ -30,6 +30,38 @@
         <strong>{{ $t("files.type") }}:</strong> {{ itemType }}
       </p>
 
+      <div v-if="selected.length < 2" class="info-tags">
+        <p>
+          <strong>{{ $t("prompts.tags") }}:</strong>
+        </p>
+        <input
+          class="input input--block"
+          v-model="tagsInput"
+          :placeholder="$t('prompts.tagsPlaceholder')"
+          @change="saveTags"
+        />
+        <div class="info-tags__colors">
+          <button
+            v-for="(hex, key) in TAG_COLORS"
+            :key="key"
+            class="tag-swatch"
+            :class="{ 'tag-swatch--active': tagColor === key }"
+            :style="{ background: hex }"
+            :aria-label="key"
+            :title="key"
+            @click="setColor(key)"
+          ></button>
+          <button
+            class="tag-swatch tag-swatch--none"
+            :aria-label="$t('prompts.noColor')"
+            :title="$t('prompts.noColor')"
+            @click="setColor('')"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
       <p v-if="!dir || selected.length > 1">
         <strong>{{ $t("prompts.size") }}:</strong>
         <span id="content_length"></span> {{ humanSize }}
@@ -46,10 +78,10 @@
 
       <template v-if="dir && selected.length === 0">
         <p>
-          <strong>{{ $t("prompts.numberFiles") }}:</strong> {{ req.numFiles }}
+          <strong>{{ $t("prompts.numberFiles") }}:</strong> {{ req?.numFiles }}
         </p>
         <p>
-          <strong>{{ $t("prompts.numberDirs") }}:</strong> {{ req.numDirs }}
+          <strong>{{ $t("prompts.numberDirs") }}:</strong> {{ req?.numDirs }}
         </p>
       </template>
 
@@ -87,17 +119,6 @@
             ></code
           >
         </p>
-        <p>
-          <strong>SHA512: </strong
-          ><code
-            ><a
-              @click="checksum($event, 'sha512')"
-              @keypress.enter="checksum($event, 'sha512')"
-              tabindex="5"
-              >{{ $t("prompts.show") }}</a
-            ></code
-          >
-        </p>
       </template>
     </div>
 
@@ -116,120 +137,179 @@
   </div>
 </template>
 
-<script>
-import { mapActions, mapState } from "pinia";
+<script setup lang="ts">
+import { computed, inject, ref } from "vue";
+import { storeToRefs } from "pinia";
+import { useRoute } from "vue-router";
+import { useI18n } from "vue-i18n";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { TAG_COLORS, usePreferencesStore } from "@/stores/preferences";
 import { filesize } from "@/utils";
 import dayjs from "dayjs";
 import { files as api } from "@/api";
 import { copy } from "@/utils/clipboard";
 import { removePrefix } from "@/api/utils";
 
-export default {
-  name: "info",
-  inject: ["$showError", "$showSuccess"],
-  computed: {
-    ...mapState(useFileStore, [
-      "req",
-      "selected",
-      "selectedCount",
-      "isListing",
-    ]),
-    humanSize: function () {
-      if (this.selectedCount === 0 || !this.isListing) {
-        return filesize(this.req.size);
-      }
+const $showError = inject<IToastError>("$showError")!;
+const $showSuccess = inject<IToastSuccess>("$showSuccess")!;
 
-      let sum = 0;
+const route = useRoute();
+const { t } = useI18n();
+const fileStore = useFileStore();
+const layoutStore = useLayoutStore();
+const prefs = usePreferencesStore();
+const { req, selected, selectedCount, isListing } = storeToRefs(fileStore);
 
-      for (const selected of this.selected) {
-        sum += this.req.items[selected].size;
-      }
+const closeHovers = () => layoutStore.closeHovers();
 
-      return filesize(sum);
-    },
-    humanTime: function () {
-      if (this.selectedCount === 0) {
-        return dayjs(this.req.modified).fromNow();
-      }
+const humanSize = computed(() => {
+  if (selectedCount.value === 0 || !isListing.value) {
+    return filesize(req.value!.size);
+  }
+  let sum = 0;
+  for (const index of selected.value) {
+    sum += req.value!.items[index].size;
+  }
+  return filesize(sum);
+});
 
-      return dayjs(this.req.items[this.selected[0]].modified).fromNow();
-    },
-    modTime: function () {
-      if (this.selectedCount === 0) {
-        return new Date(Date.parse(this.req.modified)).toLocaleString();
-      }
+const humanTime = computed(() => {
+  if (selectedCount.value === 0) {
+    return dayjs(req.value!.modified).fromNow();
+  }
+  return dayjs(req.value!.items[selected.value[0]].modified).fromNow();
+});
 
-      return new Date(
-        Date.parse(this.req.items[this.selected[0]].modified)
-      ).toLocaleString();
-    },
-    name: function () {
-      return this.selectedCount === 0
-        ? this.req.name
-        : this.req.items[this.selected[0]].name;
-    },
-    fullPath: function () {
-      const url =
-        this.selectedCount === 0
-          ? this.req.url
-          : this.req.items[this.selected[0]].url;
-      return decodeURIComponent(removePrefix(url || this.$route.path));
-    },
-    itemType: function () {
-      const item =
-        this.selectedCount === 0 ? this.req : this.req.items[this.selected[0]];
-      if (item.isDir) return "Folder";
-      const ext = item.extension || "";
-      return ext ? ext.replace(".", "").toUpperCase() : item.type;
-    },
-    dir: function () {
+const modTime = computed(() => {
+  if (selectedCount.value === 0) {
+    return new Date(Date.parse(req.value!.modified)).toLocaleString();
+  }
+  return new Date(
+    Date.parse(req.value!.items[selected.value[0]].modified)
+  ).toLocaleString();
+});
+
+const name = computed(() =>
+  selectedCount.value === 0
+    ? req.value!.name
+    : req.value!.items[selected.value[0]].name
+);
+
+const fullPath = computed(() => {
+  const url =
+    selectedCount.value === 0
+      ? req.value!.url
+      : req.value!.items[selected.value[0]].url;
+  return decodeURIComponent(removePrefix(url || route.path));
+});
+
+const itemType = computed(() => {
+  const item = (
+    selectedCount.value === 0
+      ? req.value
+      : req.value!.items[selected.value[0]]
+  )!;
+  if (item.isDir) return "Folder";
+  const ext = item.extension || "";
+  return ext ? ext.replace(".", "").toUpperCase() : item.type;
+});
+
+const dir = computed(
+  () =>
+    selectedCount.value > 1 ||
+    (selectedCount.value === 0
+      ? req.value!.isDir
+      : req.value!.items[selected.value[0]].isDir)
+);
+
+const resolution = computed(() => {
+  if (!req.value) return null;
+  if (selectedCount.value === 1) {
+    const selectedItem = req.value.items[selected.value[0]];
+    if (selectedItem && selectedItem.type === "image") {
       return (
-        this.selectedCount > 1 ||
-        (this.selectedCount === 0
-          ? this.req.isDir
-          : this.req.items[this.selected[0]].isDir)
-      );
-    },
-    resolution: function () {
-      if (this.selectedCount === 1) {
-        const selectedItem = this.req.items[this.selected[0]];
-        if (selectedItem && selectedItem.type === "image") {
-          return selectedItem.resolution;
+        selectedItem as unknown as {
+          resolution?: { width: number; height: number };
         }
-      } else if (this.req && this.req.type === "image") {
-        return this.req.resolution;
+      ).resolution;
+    }
+  } else if (req.value && req.value.type === "image") {
+    return (
+      req.value as unknown as {
+        resolution?: { width: number; height: number };
       }
-      return null;
-    },
-  },
-  methods: {
-    ...mapActions(useLayoutStore, ["closeHovers"]),
-    copyPath: function () {
-      copy({ text: this.fullPath }).then(
-        () => this.$showSuccess(this.$t("success.linkCopied")),
-        (e) => this.$showError(e)
-      );
-    },
-    checksum: async function (event, algo) {
-      event.preventDefault();
+    ).resolution;
+  }
+  return null;
+});
 
-      let link;
+// Tags & colour label for this item (item 50), stored client-side
+const existing = prefs.tagFor(fullPath.value);
+const tagsInput = ref(existing ? existing.tags.join(", ") : "");
+const tagColor = ref(existing ? existing.color : "");
 
-      if (this.selectedCount) {
-        link = this.req.items[this.selected[0]].url;
-      } else {
-        link = this.$route.path;
-      }
+function saveTags() {
+  const tags = tagsInput.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  prefs.setItemTag(fullPath.value, { tags, color: tagColor.value });
+}
 
-      try {
-        const hash = await api.checksum(link, algo);
-        event.target.textContent = hash;
-      } catch (e) {
-        this.$showError(e);
-      }
-    },
-  },
-};
+function setColor(key: string) {
+  tagColor.value = key;
+  saveTags();
+}
+
+function copyPath() {
+  copy({ text: fullPath.value }).then(
+    () => $showSuccess(t("success.linkCopied")),
+    (e) => $showError(e)
+  );
+}
+
+async function checksum(event: Event, algo: ChecksumAlg) {
+  event.preventDefault();
+  const link = selectedCount.value
+    ? req.value!.items[selected.value[0]].url
+    : route.path;
+  try {
+    const hash = await api.checksum(link, algo);
+    (event.target as HTMLElement).textContent = hash;
+  } catch (e) {
+    $showError(e as Error);
+  }
+}
 </script>
+
+<style scoped>
+.info-tags {
+  margin: 0.5em 0;
+}
+
+.info-tags__colors {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 0.5em;
+}
+
+.tag-swatch {
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tag-swatch--active {
+  border-color: var(--textPrimary);
+}
+
+.tag-swatch--none {
+  background: transparent;
+  color: var(--textSecondary);
+  border-color: var(--borderPrimary, #ccc);
+}
+</style>

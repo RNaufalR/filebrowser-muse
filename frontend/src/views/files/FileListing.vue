@@ -173,6 +173,22 @@
           >
             {{ t(`filters.${chip.value}`) }}
           </button>
+          <select
+            v-if="prefs.allTags.length > 0"
+            class="chip chip--select"
+            :value="prefs.tagFilter"
+            :aria-label="t('filters.byTag')"
+            @change="
+              prefs.setTagFilter(($event.target as HTMLSelectElement).value)
+            "
+          >
+            <option value="">
+              {{ t("filters.byTag") }}: {{ t("filters.all") }}
+            </option>
+            <option v-for="tg in prefs.allTags" :key="tg" :value="tg">
+              {{ tg }}
+            </option>
+          </select>
         </div>
         <div class="listing-toolbar__controls">
           <button
@@ -535,6 +551,7 @@ import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 import { usePreferencesStore, type TypeFilter } from "@/stores/preferences";
 import { matchesTypeFilter } from "@/utils/fileTypes";
+import { TRASH_DIR_NAME } from "@/utils/trash";
 
 import { users, files as api } from "@/api";
 import { cachedFolderSize, fetchFolderSize } from "@/utils/folderSizes";
@@ -672,8 +689,14 @@ const ascOrdered = computed(() =>
 const dirs = computed(() => items.value.dirs.slice(0, showLimit.value));
 
 const filteredItems = computed(() =>
-  (fileStore.req?.items ?? []).filter((item) =>
-    matchesTypeFilter(item, prefs.typeFilter)
+  (fileStore.req?.items ?? []).filter(
+    (item) =>
+      matchesTypeFilter(item, prefs.typeFilter) &&
+      // the recycle bin folder is a system folder, never listed
+      !(fileStore.req?.path === "/" && item.name === TRASH_DIR_NAME) &&
+      // tag filter (item 50)
+      (!prefs.tagFilter ||
+        (prefs.tagFor(item.path)?.tags ?? []).includes(prefs.tagFilter))
   )
 );
 

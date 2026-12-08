@@ -2,7 +2,13 @@ import { useAuthStore } from "@/stores/auth";
 import { useLayoutStore } from "@/stores/layout";
 import { baseURL } from "@/utils/constants";
 import { upload as postTus, useTus } from "./tus";
-import { createURL, fetchURL, removePrefix, StatusError } from "./utils";
+import {
+  createURL,
+  fetchJSON,
+  fetchURL,
+  removePrefix,
+  StatusError,
+} from "./utils";
 import { isEncodableResponse, makeRawResource } from "@/utils/encodings";
 
 export async function fetch(url: string, signal?: AbortSignal) {
@@ -201,6 +207,14 @@ export function move(items: any[], overwrite = false, rename = false) {
 
 export function copy(items: any[], overwrite = false, rename = false) {
   return moveCopy(items, true, overwrite, rename);
+}
+
+/** Import a remote http(s) file into a folder of the scope (item 41). */
+export async function importFromUrl(remoteUrl: string, dest: string) {
+  return fetchJSON<{ path: string; size: number }>("/api/import", {
+    method: "POST",
+    body: JSON.stringify({ url: remoteUrl, dest }),
+  });
 }
 
 export async function checksum(url: string, algo: ChecksumAlg) {

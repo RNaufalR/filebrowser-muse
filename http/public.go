@@ -27,6 +27,8 @@ var withHashFile = func(fn handleFunc) handleFunc {
 			return status, err
 		}
 
+		d.shareLink = link
+
 		user, err := d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, link.UserID)
 		if err != nil {
 			return errToStatus(err), err
@@ -129,6 +131,18 @@ var publicShareHandler = withHashFile(func(w http.ResponseWriter, r *http.Reques
 })
 
 var publicDlHandler = withHashFile(func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
+	// Enforce the share's download cap (item 53): count the download
+	// before serving it, and refuse once the cap is reached.
+	if d.shareLink != nil && d.shareLink.MaxDownloads > 0 {
+		if d.shareLink.Downloads >= d.shareLink.MaxDownloads {
+			return http.StatusGone, nil
+		}
+		d.shareLink.Downloads++
+		if err := d.store.Share.Save(d.shareLink); err != nil {
+			return http.StatusInternalServerError, err
+		}
+	}
+
 	file := d.raw.(*files.FileInfo)
 	if !file.IsDir {
 		return rawFileHandler(w, r, file)

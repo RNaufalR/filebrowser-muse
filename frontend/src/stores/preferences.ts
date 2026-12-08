@@ -22,6 +22,23 @@ export interface ColumnVisibility {
   type: boolean;
 }
 
+/** Tags and a colour label attached to one item (item 50). */
+export interface ItemTag {
+  tags: string[];
+  color: string;
+}
+
+export const TAG_COLORS: Record<string, string> = {
+  red: "#e53935",
+  orange: "#fb8c00",
+  yellow: "#fdd835",
+  green: "#43a047",
+  teal: "#00897b",
+  blue: "#1e88e5",
+  purple: "#8e24aa",
+  gray: "#757575",
+};
+
 interface PreferencesState {
   density: Density;
   foldersFirst: boolean;
@@ -29,6 +46,8 @@ interface PreferencesState {
   favorites: string[];
   sortingByPath: Record<string, FolderSorting>;
   columns: ColumnVisibility;
+  itemTags: Record<string, ItemTag>;
+  tagFilter: string;
 }
 
 const STORAGE_KEY = "cloudvm.preferences.v1";
@@ -41,6 +60,8 @@ function loadState(): PreferencesState {
     favorites: [],
     sortingByPath: {},
     columns: { size: true, modified: true, type: true },
+    itemTags: {},
+    tagFilter: "",
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -60,6 +81,11 @@ function loadState(): PreferencesState {
         modified: parsed.columns?.modified !== false,
         type: parsed.columns?.type !== false,
       },
+      itemTags:
+        parsed.itemTags && typeof parsed.itemTags === "object"
+          ? (parsed.itemTags as Record<string, ItemTag>)
+          : {},
+      tagFilter: typeof parsed.tagFilter === "string" ? parsed.tagFilter : "",
     };
   } catch {
     return fallback;
@@ -84,6 +110,14 @@ export const usePreferencesStore = defineStore("preferences", {
   state: (): PreferencesState => loadState(),
   getters: {
     isFavorite: (state) => (path: string) => state.favorites.includes(path),
+    tagFor: (state) => (path: string) => state.itemTags[path],
+    allTags: (state) => {
+      const all = new Set<string>();
+      for (const entry of Object.values(state.itemTags)) {
+        for (const tag of entry.tags) all.add(tag);
+      }
+      return [...all].sort();
+    },
   },
   actions: {
     save() {
@@ -120,6 +154,18 @@ export const usePreferencesStore = defineStore("preferences", {
     },
     sortingForPath(path: string): FolderSorting | undefined {
       return this.sortingByPath[path];
+    },
+    setItemTag(path: string, value: ItemTag | null) {
+      if (!value || (value.tags.length === 0 && !value.color)) {
+        delete this.itemTags[path];
+      } else {
+        this.itemTags[path] = { tags: [...value.tags], color: value.color };
+      }
+      this.save();
+    },
+    setTagFilter(tag: string) {
+      this.tagFilter = tag;
+      this.save();
     },
   },
 });

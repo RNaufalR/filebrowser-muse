@@ -130,6 +130,25 @@
           />
         </div>
       </form>
+
+      <form class="card" @submit.prevent="revokeAllSessions">
+        <div class="card-title">
+          <h2>{{ t("settings.sessions") }}</h2>
+        </div>
+
+        <div class="card-content">
+          <p>{{ t("settings.revokeSessionsMessage") }}</p>
+        </div>
+
+        <div class="card-action">
+          <input
+            class="button button--flat button--red"
+            type="submit"
+            name="submitRevokeSessions"
+            :value="t('settings.revokeSessions')"
+          />
+        </div>
+      </form>
     </div>
   </div>
 </template>
@@ -144,6 +163,7 @@ import Languages from "@/components/settings/Languages.vue";
 import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { authMethod, noAuth } from "@/utils/constants";
+import { logout } from "@/utils/auth";
 
 const layoutStore = useLayoutStore();
 const authStore = useAuthStore();
@@ -192,6 +212,16 @@ onMounted(async () => {
 
   return true;
 });
+
+const revokeAllSessions = async () => {
+  if (!window.confirm(t("settings.revokeSessionsConfirm"))) return;
+  try {
+    await api.revokeSessions();
+    logout();
+  } catch (e) {
+    $showError(e as Error);
+  }
+};
 
 const updatePassword = async (event: Event) => {
   event.preventDefault();

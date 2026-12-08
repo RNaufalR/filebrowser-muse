@@ -42,6 +42,34 @@
         <i class="material-icons">insights</i>
         <span>{{ $t("sidebar.insights") }}</span>
       </button>
+      <button
+        class="action"
+        @click="toTrash"
+        :aria-label="$t('sidebar.trash')"
+        :title="$t('sidebar.trash')"
+      >
+        <i class="material-icons">delete_outline</i>
+        <span>{{ $t("sidebar.trash") }}</span>
+      </button>
+      <button
+        v-if="user.perm.admin"
+        class="action"
+        @click="toAudit"
+        :aria-label="$t('sidebar.audit')"
+        :title="$t('sidebar.audit')"
+      >
+        <i class="material-icons">receipt_long</i>
+        <span>{{ $t("sidebar.audit") }}</span>
+      </button>
+      <button
+        class="action"
+        @click="toDuplicates"
+        :aria-label="$t('sidebar.duplicates')"
+        :title="$t('sidebar.duplicates')"
+      >
+        <i class="material-icons">content_copy</i>
+        <span>{{ $t("sidebar.duplicates") }}</span>
+      </button>
 
       <div v-if="favorites.length > 0" class="sidebar-favorites">
         <p class="sidebar-favorites__title">{{ $t("sidebar.favorites") }}</p>
@@ -76,6 +104,16 @@
         >
           <i class="material-icons">note_add</i>
           <span>{{ $t("sidebar.newFile") }}</span>
+        </button>
+
+        <button
+          @click="showHover('importUrl')"
+          class="action"
+          :aria-label="$t('sidebar.importUrl')"
+          :title="$t('sidebar.importUrl')"
+        >
+          <i class="material-icons">cloud_download</i>
+          <span>{{ $t("sidebar.importUrl") }}</span>
         </button>
       </div>
 
@@ -247,6 +285,20 @@ export default {
     },
     toInsights() {
       this.$router.push({ path: "/insights" });
+      this.closeHovers();
+    },
+    toTrash() {
+      this.$router.push({ path: "/trash" });
+      this.closeHovers();
+    },
+    toAudit() {
+      this.$router.push({ path: "/audit" });
+      this.closeHovers();
+    },
+    toDuplicates() {
+      const current = this.$route.path;
+      const path = current.startsWith("/files") ? current : "/files/";
+      this.$router.push({ path: "/duplicates", query: { path } });
       this.closeHovers();
     },
     toFavorite(fav) {

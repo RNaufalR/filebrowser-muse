@@ -36,6 +36,10 @@ type User struct {
 	HideDotfiles          bool          `json:"hideDotfiles"`
 	DateFormat            bool          `json:"dateFormat"`
 	AceEditorTheme        string        `json:"aceEditorTheme"`
+	// TokenVersion invalidates every JWT issued so far when it is
+	// incremented ("log out from all devices", item 59). Records saved
+	// before this field existed read as 0, matching old tokens.
+	TokenVersion uint `json:"tokenVersion"`
 }
 
 // GetRules implements rules.Provider.

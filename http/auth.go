@@ -41,6 +41,9 @@ type userInfo struct {
 
 type authToken struct {
 	User userInfo `json:"user"`
+	// TokenVersion mirrors users.User.TokenVersion at issue time; a
+	// mismatch means the session has been revoked (item 59).
+	TokenVersion uint `json:"tv"`
 	jwt.RegisteredClaims
 }
 
@@ -136,6 +139,10 @@ func withUser(fn handleFunc) handleFunc {
 		d.user, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, tk.User.ID)
 		if err != nil {
 			return http.StatusInternalServerError, err
+		}
+
+		if tk.TokenVersion != d.user.TokenVersion {
+			return http.StatusUnauthorized, nil
 		}
 
 		canonicalizeRequestPath(r)
@@ -265,6 +272,7 @@ func printToken(w http.ResponseWriter, _ *http.Request, d *data, user *users.Use
 			Username:              user.Username,
 			AceEditorTheme:        user.AceEditorTheme,
 		},
+		TokenVersion: user.TokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(tokenExpirationTime)),
@@ -284,3 +292,14 @@ func printToken(w http.ResponseWriter, _ *http.Request, d *data, user *users.Use
 	}
 	return 0, nil
 }
+
+// revokeSessionsHandler increments the caller's token version, which
+// invalidates every JWT issued to them so far — including the one
+// used for this request (item 59).
+var revokeSessionsHandler = withUser(func(_ http.ResponseWriter, _ *http.Request, d *data) (int, error) {
+	d.user.TokenVersion++
+	if err := d.store.Users.Save(d.user); err != nil {
+		return http.StatusInternalServerError, err
+	}
+	return http.StatusOK, nil
+})
