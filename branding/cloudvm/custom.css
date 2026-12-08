@@ -1,0 +1,6 @@
+/* CloudVM branding example — point --branding.files at this directory.
+   Accent overrides on top of the built-in CloudVM palette. */
+:root {
+  --blue: #0284c7;
+  --dark-blue: #0369a1;
+}

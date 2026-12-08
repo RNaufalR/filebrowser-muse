@@ -54,7 +54,9 @@
     "overrideAll": "Replace all files in destination folder",
     "skipAll": "Skip all conflicting files",
     "renameAll": "Rename all files (create a copy)",
-    "singleDecision": "Decide for each conflicting file"
+    "singleDecision": "Decide for each conflicting file",
+    "favorite": "Add to favourites",
+    "unfavorite": "Remove from favourites"
   },
   "download": {
     "downloadFile": "Download File",
@@ -96,7 +98,10 @@
       "semicolon": "Semicolon (;)",
       "both": "Both (,) and (;)"
     },
-    "fileEncoding": "File Encoding"
+    "fileEncoding": "File Encoding",
+    "emptyTitle": "This folder is empty",
+    "emptyHint": "Upload files or create a folder to get started. You can also drag & drop files here.",
+    "sortByType": "Sort by type"
   },
   "help": {
     "click": "select file or directory",
@@ -179,7 +184,9 @@
     "skip": "Skip",
     "forbiddenError": "Forbidden Error",
     "currentPassword": "Your password",
-    "currentPasswordMessage": "Enter your password to validate this action."
+    "currentPasswordMessage": "Enter your password to validate this action.",
+    "deleteMessageSummary": "Total size: {size}. This cannot be undone.",
+    "deleteMessageNamed": "Are you sure you wish to delete \"{name}\"?"
   },
   "search": {
     "images": "Images",
@@ -283,7 +290,11 @@
     "userUpdated": "User updated!",
     "username": "Username",
     "users": "Users",
-    "currentPassword": "Your Current Password"
+    "currentPassword": "Your Current Password",
+    "density": "Display density",
+    "densityComfortable": "Comfortable",
+    "densityCompact": "Compact",
+    "foldersFirst": "Always show folders first"
   },
   "sidebar": {
     "diskUsed": "{used} of {total} used",
@@ -297,7 +308,9 @@
     "preview": "Preview",
     "settings": "Settings",
     "signup": "Signup",
-    "siteSettings": "Site Settings"
+    "siteSettings": "Site Settings",
+    "recent": "Recent",
+    "favorites": "Favourites"
   },
   "success": {
     "linkCopied": "Link copied!"
@@ -308,5 +321,29 @@
     "minutes": "Minutes",
     "seconds": "Seconds",
     "unit": "Time Unit"
+  },
+  "filters": {
+    "all": "All",
+    "folder": "Folders",
+    "image": "Images",
+    "video": "Video",
+    "audio": "Audio",
+    "document": "Documents",
+    "archive": "Archives",
+    "code": "Code"
+  },
+  "dashboard": {
+    "title": "Overview",
+    "storage": "Storage",
+    "storageFree": "{free} free of {total}",
+    "items": "Items in this folder",
+    "recent": "Recently modified",
+    "largest": "Largest files",
+    "empty": "Nothing here yet"
+  },
+  "recent": {
+    "title": "Recent",
+    "subtitle": "Most recently modified files across all folders",
+    "empty": "No files yet"
   }
 }

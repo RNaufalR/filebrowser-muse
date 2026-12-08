@@ -277,6 +277,54 @@ html[dir="rtl"] #listing {
   bottom: 0;
 }
 
+/* CloudVM: smooth transitions & density modes (items 4/5) */
+@keyframes cloudvm-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#listing .item {
+  animation: cloudvm-fade-in 0.18s ease;
+}
+
+#listing.density-compact .item {
+  padding-top: 0.35em;
+  padding-bottom: 0.35em;
+  font-size: 0.92em;
+}
+
+#listing.density-compact .item i {
+  font-size: 2.4em;
+}
+
+#listing.density-compact .item img {
+  width: 2.4em;
+  height: 2.4em;
+}
+
+#listing.density-compact.list .item {
+  padding: 0.45em 1em;
+}
+
+#listing.density-compact.mosaic .item {
+  margin: 0.3em;
+  padding: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #listing .item,
+  .home-dashboard,
+  .recent-page {
+    animation: none;
+  }
+}
+
 #listing #multiple-selection p,
 #listing #multiple-selection i {
   color: var(--iconSecondary);

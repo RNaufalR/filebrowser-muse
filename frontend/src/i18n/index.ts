@@ -12,6 +12,7 @@ import("dayjs/locale/es");
 import("dayjs/locale/fr");
 import("dayjs/locale/he");
 import("dayjs/locale/hr");
+import("dayjs/locale/id");
 import("dayjs/locale/hu");
 import("dayjs/locale/is");
 import("dayjs/locale/it");
@@ -63,6 +64,10 @@ export function detectLocale() {
       break;
     case /^hu\b/.test(locale):
       locale = "hu";
+      break;
+    case /^id\b/.test(locale):
+    case /^in\b/.test(locale):
+      locale = "id";
       break;
     case /^el.*/i.test(locale):
       locale = "el";

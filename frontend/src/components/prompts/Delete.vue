@@ -1,11 +1,25 @@
 <template>
   <div class="card floating">
     <div class="card-content">
-      <p v-if="!this.isListing || selectedCount === 1">
+      <p v-if="!this.isListing">
         {{ $t("prompts.deleteMessageSingle") }}
+      </p>
+      <p v-else-if="selectedCount === 1 && selectedItems.length === 1">
+        {{ $t("prompts.deleteMessageNamed", { name: selectedItems[0].name }) }}
       </p>
       <p v-else>
         {{ $t("prompts.deleteMessageMultiple", { count: selectedCount }) }}
+      </p>
+      <ul v-if="isListing && selectedItems.length > 1" class="delete-list">
+        <li v-for="item in selectedItems.slice(0, 5)" :key="item.name">
+          {{ item.name }}
+        </li>
+        <li v-if="selectedItems.length > 5">
+          &hellip; (+{{ selectedItems.length - 5 }})
+        </li>
+      </ul>
+      <p v-if="isListing && totalSize > 0" class="delete-summary">
+        {{ $t("prompts.deleteMessageSummary", { size: humanSize }) }}
       </p>
     </div>
     <div class="card-action">
@@ -36,6 +50,7 @@
 import { mapActions, mapState, mapWritableState } from "pinia";
 import { files as api } from "@/api";
 import buttons from "@/utils/buttons";
+import { filesize } from "@/utils";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -51,6 +66,21 @@ export default {
     ]),
     ...mapState(useLayoutStore, ["currentPrompt"]),
     ...mapWritableState(useFileStore, ["reload", "preselect"]),
+    selectedItems() {
+      if (!this.req) return [];
+      return this.selected
+        .map((index) => this.req.items[index])
+        .filter(Boolean);
+    },
+    totalSize() {
+      return this.selectedItems.reduce(
+        (sum, item) => sum + (item.isDir ? 0 : item.size),
+        0
+      );
+    },
+    humanSize() {
+      return filesize(this.totalSize);
+    },
   },
   methods: {
     ...mapActions(useLayoutStore, ["closeHovers"]),
@@ -96,3 +126,14 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.delete-list {
+  margin: 0.4em 0;
+  padding-left: 1.4em;
+}
+
+.delete-summary {
+  font-weight: 600;
+}
+</style>

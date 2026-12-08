@@ -27,6 +27,39 @@
             <input type="checkbox" name="dateFormat" v-model="dateFormat" />
             {{ t("settings.setDateFormat") }}
           </p>
+          <p>
+            <input
+              type="checkbox"
+              name="foldersFirst"
+              v-model="prefs.foldersFirst"
+              @change="prefs.save()"
+            />
+            {{ t("settings.foldersFirst") }}
+          </p>
+          <h3>{{ t("settings.density") }}</h3>
+          <p>
+            <label>
+              <input
+                type="radio"
+                name="density"
+                value="comfortable"
+                :checked="prefs.density === 'comfortable'"
+                @change="prefs.setDensity('comfortable')"
+              />
+              {{ t("settings.densityComfortable") }}
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="density"
+                value="compact"
+                :checked="prefs.density === 'compact'"
+                @change="prefs.setDensity('compact')"
+              />
+              {{ t("settings.densityCompact") }}
+            </label>
+          </p>
+
           <h3>{{ t("settings.language") }}</h3>
           <languages
             class="input input--block"
@@ -104,6 +137,7 @@
 <script setup lang="ts">
 import { useAuthStore } from "@/stores/auth";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore } from "@/stores/preferences";
 import { users as api } from "@/api";
 import AceEditorTheme from "@/components/settings/AceEditorTheme.vue";
 import Languages from "@/components/settings/Languages.vue";
@@ -113,6 +147,7 @@ import { authMethod, noAuth } from "@/utils/constants";
 
 const layoutStore = useLayoutStore();
 const authStore = useAuthStore();
+const prefs = usePreferencesStore();
 const { t } = useI18n();
 
 const $showSuccess = inject<IToastSuccess>("$showSuccess")!;

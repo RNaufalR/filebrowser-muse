@@ -15,6 +15,29 @@
         <i class="material-icons">folder</i>
         <span>{{ $t("sidebar.myFiles") }}</span>
       </button>
+      <button
+        class="action"
+        @click="toRecent"
+        :aria-label="$t('sidebar.recent')"
+        :title="$t('sidebar.recent')"
+      >
+        <i class="material-icons">history</i>
+        <span>{{ $t("sidebar.recent") }}</span>
+      </button>
+
+      <div v-if="favorites.length > 0" class="sidebar-favorites">
+        <p class="sidebar-favorites__title">{{ $t("sidebar.favorites") }}</p>
+        <button
+          v-for="fav in favorites"
+          :key="fav"
+          class="action"
+          @click="toFavorite(fav)"
+          :title="fav"
+        >
+          <i class="material-icons">star</i>
+          <span>{{ fav.split("/").filter(Boolean).pop() || fav }}</span>
+        </button>
+      </div>
 
       <div v-if="user.perm.create">
         <button
@@ -97,13 +120,13 @@
 
     <p class="credits">
       <span>
-        <span v-if="disableExternal">File Browser</span>
+        <span v-if="disableExternal">{{ appName }}</span>
         <a
           v-else
           rel="noopener noreferrer"
           target="_blank"
           href="https://github.com/filebrowser/filebrowser"
-          >File Browser</a
+          >{{ appName }}</a
         >
         <span> {{ " " }} {{ version }}</span>
       </span>
@@ -120,9 +143,11 @@ import { mapActions, mapState } from "pinia";
 import { useAuthStore } from "@/stores/auth";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore } from "@/stores/preferences";
 
 import * as auth from "@/utils/auth";
 import {
+  name as appName,
   version,
   signup,
   hideLoginButton,
@@ -152,6 +177,8 @@ export default {
     ...mapState(useAuthStore, ["user", "isLoggedIn"]),
     ...mapState(useFileStore, ["isFiles", "reload"]),
     ...mapState(useLayoutStore, ["currentPromptName"]),
+    ...mapState(usePreferencesStore, ["favorites"]),
+    appName: () => appName,
     active() {
       return this.currentPromptName === "sidebar";
     },
@@ -192,6 +219,14 @@ export default {
       this.$router.push({ path: "/files" });
       this.closeHovers();
     },
+    toRecent() {
+      this.$router.push({ path: "/recent" });
+      this.closeHovers();
+    },
+    toFavorite(fav) {
+      this.$router.push({ path: fav });
+      this.closeHovers();
+    },
     toAccountSettings() {
       this.$router.push({ path: "/settings/profile" });
       this.closeHovers();
@@ -220,3 +255,13 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.sidebar-favorites__title {
+  margin: 0.8em 1em 0.2em 1em;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+</style>

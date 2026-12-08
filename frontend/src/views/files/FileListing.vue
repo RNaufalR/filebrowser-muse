@@ -74,6 +74,14 @@
         />
         <action icon="info" :label="t('buttons.info')" show="info" />
         <action
+          v-if="fileStore.selectedCount === 1"
+          :icon="selectedIsFavorite ? 'star' : 'star_border'"
+          :label="
+            selectedIsFavorite ? t('buttons.unfavorite') : t('buttons.favorite')
+          "
+          @action="toggleFavorite"
+        />
+        <action
           icon="check_circle"
           :label="t('buttons.selectMultiple')"
           @action="toggleMultipleSelection"
@@ -134,15 +142,96 @@
       </h2>
     </div>
     <template v-else>
+      <home-dashboard
+        v-if="isRoot && (fileStore.req?.items.length ?? 0) > 0"
+        :items="fileStore.req?.items ?? []"
+        :num-dirs="fileStore.req?.numDirs ?? 0"
+        :num-files="fileStore.req?.numFiles ?? 0"
+      />
+
+      <div
+        v-if="
+          (fileStore.req?.numDirs ?? 0) + (fileStore.req?.numFiles ?? 0) > 0
+        "
+        class="listing-toolbar"
+      >
+        <div class="listing-toolbar__chips" role="group">
+          <button
+            v-for="chip in typeChips"
+            :key="chip.value"
+            class="chip"
+            :class="{ 'chip--active': prefs.typeFilter === chip.value }"
+            @click="prefs.setTypeFilter(chip.value)"
+          >
+            {{ t(`filters.${chip.value}`) }}
+          </button>
+        </div>
+        <div class="listing-toolbar__controls">
+          <button
+            class="toolbar-button"
+            :class="{ 'toolbar-button--active': prefs.foldersFirst }"
+            :title="t('settings.foldersFirst')"
+            :aria-pressed="prefs.foldersFirst"
+            @click="prefs.setFoldersFirst(!prefs.foldersFirst)"
+          >
+            <i class="material-icons">folder</i>
+          </button>
+          <button
+            class="toolbar-button"
+            :title="t('settings.density')"
+            @click="
+              prefs.setDensity(
+                prefs.density === 'compact' ? 'comfortable' : 'compact'
+              )
+            "
+          >
+            <i class="material-icons">{{
+              prefs.density === "compact" ? "density_small" : "density_medium"
+            }}</i>
+          </button>
+          <button
+            class="toolbar-button"
+            :class="{
+              'toolbar-button--active': currentViewMode === 'list',
+            }"
+            :title="t('buttons.switchView')"
+            @click="setViewMode('list')"
+          >
+            <i class="material-icons">view_list</i>
+          </button>
+          <button
+            class="toolbar-button"
+            :class="{
+              'toolbar-button--active': currentViewMode === 'mosaic',
+            }"
+            :title="t('buttons.switchView')"
+            @click="setViewMode('mosaic')"
+          >
+            <i class="material-icons">grid_view</i>
+          </button>
+          <button
+            class="toolbar-button"
+            :class="{
+              'toolbar-button--active': currentViewMode === 'mosaic gallery',
+            }"
+            :title="t('buttons.switchView')"
+            @click="setViewMode('mosaic gallery')"
+          >
+            <i class="material-icons">view_module</i>
+          </button>
+        </div>
+      </div>
+
       <div
         v-if="
           (fileStore.req?.numDirs ?? 0) + (fileStore.req?.numFiles ?? 0) == 0
         "
       >
         <h2 class="message">
-          <i class="material-icons">sentiment_dissatisfied</i>
-          <span>{{ t("files.lonely") }}</span>
+          <i class="material-icons">cloud_upload</i>
+          <span>{{ t("files.emptyTitle") }}</span>
         </h2>
+        <p class="empty-hint">{{ t("files.emptyHint") }}</p>
         <input
           style="display: none"
           type="file"
@@ -165,7 +254,7 @@
         ref="listing"
         class="file-icons"
         data-clear-on-click="true"
-        :class="authStore.user?.viewMode ?? ''"
+        :class="[authStore.user?.viewMode ?? '', `density-${prefs.density}`]"
         @click="handleEmptyAreaClick"
       >
         <div>
@@ -212,11 +301,14 @@
           </div>
         </div>
 
-        <h2 data-clear-on-click="true" v-if="fileStore.req?.numDirs ?? false">
+        <h2
+          data-clear-on-click="true"
+          v-if="prefs.foldersFirst && items.dirs.length > 0"
+        >
           {{ t("files.folders") }}
         </h2>
         <div
-          v-if="fileStore.req?.numDirs ?? false"
+          v-if="prefs.foldersFirst && items.dirs.length > 0"
           data-clear-on-click="true"
           @contextmenu="showContextMenu"
         >
@@ -235,16 +327,39 @@
           </item>
         </div>
 
-        <h2 data-clear-on-click="true" v-if="fileStore.req?.numFiles ?? false">
+        <h2
+          data-clear-on-click="true"
+          v-if="prefs.foldersFirst && items.files.length > 0"
+        >
           {{ t("files.files") }}
         </h2>
         <div
-          v-if="fileStore.req?.numFiles ?? false"
+          v-if="prefs.foldersFirst && items.files.length > 0"
           data-clear-on-click="true"
           @contextmenu="showContextMenu"
         >
           <item
             v-for="item in files"
+            :key="base64(item.name)"
+            v-bind:index="item.index"
+            v-bind:name="item.name"
+            v-bind:isDir="item.isDir"
+            v-bind:url="item.url"
+            v-bind:modified="item.modified"
+            v-bind:type="item.type"
+            v-bind:size="item.size"
+            v-bind:path="item.path"
+          >
+          </item>
+        </div>
+
+        <div
+          v-if="!prefs.foldersFirst"
+          data-clear-on-click="true"
+          @contextmenu="showContextMenu"
+        >
+          <item
+            v-for="item in mergedItems"
             :key="base64(item.name)"
             v-bind:index="item.index"
             v-bind:name="item.name"
@@ -344,6 +459,8 @@ import { useAuthStore } from "@/stores/auth";
 import { useClipboardStore } from "@/stores/clipboard";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore, type TypeFilter } from "@/stores/preferences";
+import { matchesTypeFilter } from "@/utils/fileTypes";
 
 import { users, files as api } from "@/api";
 import { enableExec } from "@/utils/constants";
@@ -357,6 +474,7 @@ import HeaderBar from "@/components/header/HeaderBar.vue";
 import Action from "@/components/header/Action.vue";
 import Search from "@/components/Search.vue";
 import Item from "@/components/files/ListingItem.vue";
+import HomeDashboard from "@/components/files/HomeDashboard.vue";
 import ContextMenu from "@/components/ContextMenu.vue";
 import {
   computed,
@@ -386,6 +504,40 @@ const clipboardStore = useClipboardStore();
 const authStore = useAuthStore();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
+const prefs = usePreferencesStore();
+
+const typeChips: { value: TypeFilter }[] = [
+  { value: "all" },
+  { value: "folder" },
+  { value: "image" },
+  { value: "video" },
+  { value: "audio" },
+  { value: "document" },
+  { value: "archive" },
+  { value: "code" },
+];
+
+const isRoot = computed(
+  () => route.path === "/files" || route.path === "/files/"
+);
+
+const currentViewMode = computed(() => authStore.user?.viewMode ?? "list");
+
+const selectedItem = computed(() =>
+  fileStore.selectedCount === 1 && fileStore.req
+    ? fileStore.req.items[fileStore.selected[0]]
+    : null
+);
+
+const selectedIsFavorite = computed(() =>
+  selectedItem.value ? prefs.isFavorite(selectedItem.value.url) : false
+);
+
+const toggleFavorite = () => {
+  if (selectedItem.value) {
+    prefs.toggleFavorite(selectedItem.value.url);
+  }
+};
 
 const { req } = storeToRefs(fileStore);
 
@@ -416,11 +568,17 @@ const ascOrdered = computed(() =>
 
 const dirs = computed(() => items.value.dirs.slice(0, showLimit.value));
 
+const filteredItems = computed(() =>
+  (fileStore.req?.items ?? []).filter((item) =>
+    matchesTypeFilter(item, prefs.typeFilter)
+  )
+);
+
 const items = computed(() => {
   const dirs: any[] = [];
   const files: any[] = [];
 
-  fileStore.req?.items.forEach((item) => {
+  filteredItems.value.forEach((item) => {
     if (item.isDir) {
       dirs.push(item);
     } else {
@@ -430,6 +588,10 @@ const items = computed(() => {
 
   return { dirs, files };
 });
+
+const mergedItems = computed(() =>
+  filteredItems.value.slice(0, showLimit.value)
+);
 
 const files = computed((): Resource[] => {
   let _showLimit = showLimit.value - items.value.dirs.length;
@@ -494,7 +656,29 @@ const isMobile = computed(() => {
   return width.value <= 736;
 });
 
+let lastAppliedFolderSort = "";
+
 watch(req, () => {
+  // Apply the sorting remembered for this specific folder (item 11)
+  const stored = prefs.sortingForPath(route.path);
+  if (
+    stored &&
+    req.value &&
+    (stored.by !== req.value.sorting.by || stored.asc !== req.value.sorting.asc)
+  ) {
+    const key = `${route.path}|${stored.by}|${stored.asc}`;
+    if (key !== lastAppliedFolderSort && authStore.user?.id) {
+      lastAppliedFolderSort = key;
+      users
+        .update({ id: authStore.user.id, sorting: { ...stored } }, ["sorting"])
+        .then(() => {
+          fileStore.reload = true;
+        })
+        .catch($showError);
+      return;
+    }
+  }
+
   // Reset the show value
   showLimit.value = 50;
 
@@ -954,6 +1138,8 @@ const sort = async (by: string) => {
         "sorting",
       ]);
     }
+    // Remember the choice for this folder (item 11)
+    prefs.setSortingForPath(route.path, { by, asc });
   } catch (e: any) {
     $showError(e);
   }
@@ -1015,6 +1201,20 @@ const download = () => {
   });
 };
 
+const setViewMode = (mode: ViewModeType) => {
+  const data = {
+    id: authStore.user?.id,
+    viewMode: mode,
+  };
+
+  users.update(data, ["viewMode"]).catch($showError);
+
+  authStore.updateUser(data);
+
+  setItemWeight();
+  fillWindow();
+};
+
 const switchView = async () => {
   layoutStore.closeHovers();
 
@@ -1024,18 +1224,9 @@ const switchView = async () => {
     "mosaic gallery": "list",
   };
 
-  const data = {
-    id: authStore.user?.id,
-    viewMode: (modes[authStore.user?.viewMode ?? "list"] ||
-      "list") as ViewModeType,
-  };
-
-  users.update(data, ["viewMode"]).catch($showError);
-
-  authStore.updateUser(data);
-
-  setItemWeight();
-  fillWindow();
+  setViewMode(
+    (modes[authStore.user?.viewMode ?? "list"] || "list") as ViewModeType
+  );
 };
 
 const uploadFunc = () => {
@@ -1128,5 +1319,72 @@ const handleEmptyAreaClick = (e: MouseEvent) => {
 
 .file-selection-margin-bottom {
   margin-bottom: 3.5rem;
+}
+
+.listing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8em;
+}
+
+.listing-toolbar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.chip {
+  border: 1px solid var(--borderPrimary);
+  background: var(--surfacePrimary);
+  color: var(--textPrimary);
+  border-radius: 999px;
+  padding: 0.3em 0.85em;
+  cursor: pointer;
+  font-size: 0.88em;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.chip:hover {
+  background: var(--hover);
+}
+
+.chip--active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+.listing-toolbar__controls {
+  display: flex;
+  gap: 0.3em;
+}
+
+.toolbar-button {
+  border: 1px solid var(--borderPrimary);
+  background: var(--surfacePrimary);
+  color: var(--textPrimary);
+  border-radius: 0.35em;
+  padding: 0.3em 0.45em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.toolbar-button--active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+.empty-hint {
+  text-align: center;
+  color: var(--textPrimary);
+  max-width: 34em;
+  margin: 0 auto 1.5em auto;
 }
 </style>
