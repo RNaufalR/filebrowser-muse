@@ -52,6 +52,43 @@ const CODE_EXTS = new Set([
   ".rb",
 ]);
 
+const IMAGE_EXTS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".webp",
+  ".bmp",
+  ".svg",
+  ".avif",
+  ".ico",
+  ".tif",
+  ".tiff",
+]);
+
+const VIDEO_EXTS = new Set([
+  ".mp4",
+  ".mkv",
+  ".webm",
+  ".avi",
+  ".mov",
+  ".m4v",
+  ".mpg",
+  ".mpeg",
+  ".ogv",
+]);
+
+const AUDIO_EXTS = new Set([
+  ".mp3",
+  ".ogg",
+  ".oga",
+  ".wav",
+  ".flac",
+  ".m4a",
+  ".aac",
+  ".opus",
+]);
+
 function extensionOf(name: string): string {
   const idx = name.lastIndexOf(".");
   return idx === -1 ? "" : name.slice(idx).toLowerCase();
@@ -75,6 +112,11 @@ export function categoryOf(item: {
       return "document";
   }
   const ext = extensionOf(item.name);
+  // Extension based media detection also covers items without a
+  // backend-provided type (e.g. recursive search entries, item 22).
+  if (IMAGE_EXTS.has(ext)) return "image";
+  if (VIDEO_EXTS.has(ext)) return "video";
+  if (AUDIO_EXTS.has(ext)) return "audio";
   if (ARCHIVE_EXTS.has(ext)) return "archive";
   if (CODE_EXTS.has(ext)) return "code";
   if (DOCUMENT_EXTS.has(ext)) return "document";

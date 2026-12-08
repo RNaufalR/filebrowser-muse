@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { useFileStore } from "./file";
 import { files as api } from "@/api";
+import i18n from "@/i18n";
 import buttons from "@/utils/buttons";
 import { computed, inject, markRaw, ref } from "vue";
 import * as tus from "@/api/tus";
@@ -98,6 +99,25 @@ export const useUploadStore = defineStore("upload", () => {
       const fileStore = useFileStore();
       window.removeEventListener("beforeunload", beforeUnload);
       buttons.success("upload");
+      // System notification when a transfer finishes in the background
+      // (item 43). Only when the user explicitly granted permission and
+      // the tab is not focused; the toast covers the visible case.
+      if (
+        allUploads.value.length > 0 &&
+        document.hidden &&
+        "Notification" in window &&
+        Notification.permission === "granted"
+      ) {
+        try {
+          new Notification(i18n.global.t("upload.completed"), {
+            body: i18n.global.t("upload.completedBody", {
+              count: allUploads.value.length,
+            }),
+          });
+        } catch {
+          // notifications may still be blocked by the OS/browser
+        }
+      }
       reset();
       fileStore.reload = true;
     }

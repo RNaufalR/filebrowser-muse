@@ -24,6 +24,24 @@
         <i class="material-icons">history</i>
         <span>{{ $t("sidebar.recent") }}</span>
       </button>
+      <button
+        class="action"
+        @click="toSearch"
+        :aria-label="$t('sidebar.search')"
+        :title="$t('sidebar.search')"
+      >
+        <i class="material-icons">search</i>
+        <span>{{ $t("sidebar.search") }}</span>
+      </button>
+      <button
+        class="action"
+        @click="toInsights"
+        :aria-label="$t('sidebar.insights')"
+        :title="$t('sidebar.insights')"
+      >
+        <i class="material-icons">insights</i>
+        <span>{{ $t("sidebar.insights") }}</span>
+      </button>
 
       <div v-if="favorites.length > 0" class="sidebar-favorites">
         <p class="sidebar-favorites__title">{{ $t("sidebar.favorites") }}</p>
@@ -221,6 +239,14 @@ export default {
     },
     toRecent() {
       this.$router.push({ path: "/recent" });
+      this.closeHovers();
+    },
+    toSearch() {
+      this.$router.push({ path: "/search" });
+      this.closeHovers();
+    },
+    toInsights() {
+      this.$router.push({ path: "/insights" });
       this.closeHovers();
     },
     toFavorite(fav) {

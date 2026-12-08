@@ -56,7 +56,10 @@
     "renameAll": "Ganti nama semua file (buat salinan)",
     "singleDecision": "Putuskan untuk setiap file yang konflik",
     "favorite": "Tambahkan ke favorit",
-    "unfavorite": "Hapus dari favorit"
+    "unfavorite": "Hapus dari favorit",
+    "batchRename": "Ubah nama massal",
+    "enableNotifications": "Aktifkan notifikasi",
+    "wrapText": "Bungkus teks"
   },
   "download": {
     "downloadFile": "Unduh File",
@@ -64,7 +67,9 @@
     "downloadSelected": "Unduh yang Dipilih"
   },
   "upload": {
-    "abortUpload": "Anda yakin ingin membatalkan?"
+    "abortUpload": "Anda yakin ingin membatalkan?",
+    "completed": "Unggahan selesai",
+    "completedBody": "{count} file berhasil diunggah"
   },
   "errors": {
     "forbidden": "Anda tidak memiliki izin untuk mengakses ini.",
@@ -101,7 +106,9 @@
     "fileEncoding": "Pengodean File",
     "emptyTitle": "Folder ini kosong",
     "emptyHint": "Unggah file atau buat folder untuk memulai. Anda juga bisa menyeret & melepaskan file ke sini.",
-    "sortByType": "Urutkan berdasarkan tipe"
+    "sortByType": "Urutkan berdasarkan tipe",
+    "type": "Tipe",
+    "columns": "Kolom"
   },
   "help": {
     "click": "pilih file atau direktori",
@@ -186,7 +193,17 @@
     "currentPassword": "Kata sandi Anda",
     "currentPasswordMessage": "Masukkan kata sandi Anda untuk memvalidasi tindakan ini.",
     "deleteMessageSummary": "Total ukuran: {size}. Tindakan ini tidak dapat dibatalkan.",
-    "deleteMessageNamed": "Anda yakin ingin menghapus \"{name}\"?"
+    "deleteMessageNamed": "Anda yakin ingin menghapus \"{name}\"?",
+    "batchRename": "Ubah Nama Massal",
+    "batchRenameMessage": "Berlaku untuk {count} item terpilih. Operasi dijalankan berurutan: cari/ganti, awalan, lalu akhiran (sebelum ekstensi).",
+    "find": "Cari",
+    "replaceWith": "Ganti dengan",
+    "prefix": "Awalan",
+    "suffix": "Akhiran",
+    "preview": "Pratinjau",
+    "noChange": "Nama tidak berubah",
+    "fullPath": "Jalur lengkap",
+    "copyPath": "Salin jalur"
   },
   "search": {
     "images": "Gambar",
@@ -196,7 +213,10 @@
     "search": "Cari...",
     "typeToSearch": "Ketik untuk mencari...",
     "types": "Tipe",
-    "video": "Video"
+    "video": "Video",
+    "history": "Pencarian terakhir",
+    "clearHistory": "Hapus riwayat",
+    "everywhere": "Cari di semua folder"
   },
   "settings": {
     "aceEditorTheme": "Tema editor Ace",
@@ -310,7 +330,9 @@
     "signup": "Daftar",
     "siteSettings": "Pengaturan Situs",
     "recent": "Terbaru",
-    "favorites": "Favorit"
+    "favorites": "Favorit",
+    "search": "Pencarian",
+    "insights": "Wawasan"
   },
   "success": {
     "linkCopied": "Tautan disalin!"
@@ -344,6 +366,36 @@
   "recent": {
     "title": "Terbaru",
     "subtitle": "File yang paling baru diubah di semua folder",
+    "empty": "Belum ada file"
+  },
+  "searchPage": {
+    "title": "Pencarian",
+    "subtitle": "Cari file di semua folder",
+    "placeholder": "Ketik nama file…",
+    "type": "Tipe",
+    "allTypes": "Semua tipe",
+    "size": "Ukuran",
+    "anySize": "Semua ukuran",
+    "lt1": "Kurang dari 1 MB",
+    "b1to10": "1–10 MB",
+    "b10to100": "10–100 MB",
+    "gt100": "Lebih dari 100 MB",
+    "modified": "Diubah",
+    "anyTime": "Kapan saja",
+    "last7": "7 hari terakhir",
+    "last30": "30 hari terakhir",
+    "lastYear": "Setahun terakhir",
+    "olderYear": "Lebih dari setahun",
+    "results": "{count} hasil",
+    "noResults": "Tidak ada file yang cocok dengan pencarianmu"
+  },
+  "insights": {
+    "title": "Wawasan Penyimpanan",
+    "subtitle": "File terbesar dan terlama di semua folder",
+    "largest": "File terbesar",
+    "oldest": "File terlama",
+    "totalFiles": "Total file",
+    "totalSize": "Total ukuran",
     "empty": "Belum ada file"
   }
 }

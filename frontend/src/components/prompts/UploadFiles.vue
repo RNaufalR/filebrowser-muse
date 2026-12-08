@@ -23,6 +23,15 @@
           </div>
         </div>
         <button
+          v-if="notificationsSupported && notificationPermission === 'default'"
+          class="action"
+          @click="enableNotifications"
+          :aria-label="$t('buttons.enableNotifications')"
+          :title="$t('buttons.enableNotifications')"
+        >
+          <i class="material-icons">notifications</i>
+        </button>
+        <button
           class="action"
           @click="abortAll"
           aria-label="Abort upload"
@@ -60,6 +69,9 @@
                 width: (upload.sentBytes / upload.totalBytes) * 100 + '%',
               }"
             ></div>
+          </div>
+          <div class="file-percent">
+            {{ ((upload.sentBytes / upload.totalBytes) * 100).toFixed(0) }}%
           </div>
         </div>
       </div>
@@ -199,6 +211,16 @@ const formattedETA = computed(() => {
     .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 });
 
+const notificationsSupported = "Notification" in window;
+const notificationPermission = ref(
+  notificationsSupported ? Notification.permission : "denied"
+);
+
+const enableNotifications = async () => {
+  if (!notificationsSupported) return;
+  notificationPermission.value = await Notification.requestPermission();
+};
+
 const toggle = () => {
   open.value = !open.value;
 };
@@ -218,5 +240,12 @@ const abortAll = () => {
   min-width: 19ch;
   width: auto;
   text-align: left;
+}
+
+.file-percent {
+  min-width: 3.2em;
+  text-align: right;
+  font-size: 0.9em;
+  color: var(--textPrimary);
 }
 </style>

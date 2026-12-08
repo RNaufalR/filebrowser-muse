@@ -13,6 +13,23 @@
         <strong>{{ $t("prompts.displayName") }}</strong> {{ name }}
       </p>
 
+      <p class="break-word" v-if="selected.length < 2">
+        <strong>{{ $t("prompts.fullPath") }}:</strong>
+        <code>{{ fullPath }}</code>
+        <button
+          class="action"
+          @click="copyPath"
+          :aria-label="$t('prompts.copyPath')"
+          :title="$t('prompts.copyPath')"
+        >
+          <i class="material-icons">content_paste</i>
+        </button>
+      </p>
+
+      <p v-if="selected.length < 2">
+        <strong>{{ $t("files.type") }}:</strong> {{ itemType }}
+      </p>
+
       <p v-if="!dir || selected.length > 1">
         <strong>{{ $t("prompts.size") }}:</strong>
         <span id="content_length"></span> {{ humanSize }}
@@ -106,10 +123,12 @@ import { useLayoutStore } from "@/stores/layout";
 import { filesize } from "@/utils";
 import dayjs from "dayjs";
 import { files as api } from "@/api";
+import { copy } from "@/utils/clipboard";
+import { removePrefix } from "@/api/utils";
 
 export default {
   name: "info",
-  inject: ["$showError"],
+  inject: ["$showError", "$showSuccess"],
   computed: {
     ...mapState(useFileStore, [
       "req",
@@ -151,6 +170,20 @@ export default {
         ? this.req.name
         : this.req.items[this.selected[0]].name;
     },
+    fullPath: function () {
+      const url =
+        this.selectedCount === 0
+          ? this.req.url
+          : this.req.items[this.selected[0]].url;
+      return decodeURIComponent(removePrefix(url || this.$route.path));
+    },
+    itemType: function () {
+      const item =
+        this.selectedCount === 0 ? this.req : this.req.items[this.selected[0]];
+      if (item.isDir) return "Folder";
+      const ext = item.extension || "";
+      return ext ? ext.replace(".", "").toUpperCase() : item.type;
+    },
     dir: function () {
       return (
         this.selectedCount > 1 ||
@@ -173,6 +206,12 @@ export default {
   },
   methods: {
     ...mapActions(useLayoutStore, ["closeHovers"]),
+    copyPath: function () {
+      copy({ text: this.fullPath }).then(
+        () => this.$showSuccess(this.$t("success.linkCopied")),
+        (e) => this.$showError(e)
+      );
+    },
     checksum: async function (event, algo) {
       event.preventDefault();
 

@@ -34,10 +34,16 @@
     <div>
       <p class="name">{{ name }}</p>
 
-      <p v-if="isDir" class="size" data-order="-1">&mdash;</p>
-      <p v-else class="size" :data-order="humanSize()">{{ humanSize() }}</p>
+      <p v-if="prefs.columns.size && isDir" class="size" data-order="-1">
+        {{ folderSize === undefined ? "…" : filesize(folderSize) }}
+      </p>
+      <p v-else-if="prefs.columns.size" class="size" :data-order="humanSize()">
+        {{ humanSize() }}
+      </p>
 
-      <p class="modified">
+      <p v-if="prefs.columns.type" class="type">{{ typeLabel }}</p>
+
+      <p v-if="prefs.columns.modified" class="modified">
         <time :datetime="modified">{{ humanTime() }}</time>
       </p>
     </div>
@@ -48,6 +54,7 @@
 import { useAuthStore } from "@/stores/auth";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore } from "@/stores/preferences";
 
 import { enableThumbs } from "@/utils/constants";
 import { filesize } from "@/utils";
@@ -78,11 +85,19 @@ const props = defineProps<{
   index: number;
   readOnly?: boolean;
   path?: string;
+  folderSize?: number;
 }>();
 
 const authStore = useAuthStore();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
+const prefs = usePreferencesStore();
+
+const typeLabel = computed(() => {
+  if (props.isDir) return "Folder";
+  const ext = getExtension(props.name);
+  return ext.startsWith(".") ? ext.slice(1).toUpperCase() : props.type;
+});
 
 const singleClick = computed(
   () => !props.readOnly && authStore.user?.singleClick

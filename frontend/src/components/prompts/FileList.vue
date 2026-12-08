@@ -1,19 +1,28 @@
 <template>
   <div>
-    <ul class="file-list">
-      <li
-        @click="itemClick"
-        @touchstart="touchstart"
-        @dblclick="next"
-        role="button"
-        tabindex="0"
-        :aria-label="item.name"
-        :aria-selected="selected == item.url"
-        :key="item.name"
-        v-for="item in items"
-        :data-url="item.url"
-      >
-        {{ item.name }}
+    <ul class="file-tree">
+      <li>
+        <div
+          class="file-tree__node"
+          :class="{ 'file-tree__node--selected': selected === rootUrl }"
+          role="button"
+          tabindex="0"
+          :aria-label="'/'"
+          :aria-selected="selected === rootUrl"
+          @click="select(rootUrl)"
+        >
+          <i class="material-icons">folder</i>
+          <span>/</span>
+        </div>
+        <ul v-if="tree.length > 0" class="file-tree__children">
+          <file-tree-node
+            v-for="node in tree"
+            :key="node.url"
+            :node="node"
+            :selected="selected"
+            @select="select"
+          />
+        </ul>
       </li>
     </ul>
 
@@ -26,14 +35,19 @@
 
 <script>
 import { mapState, mapActions } from "pinia";
-import { useAuthStore } from "@/stores/auth";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 
 import url from "@/utils/url";
 import { files } from "@/api";
-import { StatusError } from "@/api/utils.js";
+import FileTreeNode from "./FileTreeNode.vue";
 
+/**
+ * Folder picker for the Copy/Move dialogs (item 47). Previously a flat
+ * list navigated folder by folder; now a full expandable tree built
+ * once from the recursive listing endpoint, so any destination is at
+ * most two clicks away.
+ */
 export default {
   name: "file-list",
   props: {
@@ -42,145 +56,116 @@ export default {
       default: () => [],
     },
   },
+  components: { FileTreeNode },
   data: function () {
     return {
-      items: [],
-      touches: {
-        id: "",
-        count: 0,
-      },
+      tree: [],
       selected: null,
-      current: window.location.pathname,
-      nextAbortController: new AbortController(),
+      rootUrl: "/files/",
     };
   },
   inject: ["$showError"],
   computed: {
-    ...mapState(useAuthStore, ["user"]),
     ...mapState(useFileStore, ["req"]),
     nav() {
-      return decodeURIComponent(this.current);
+      return decodeURIComponent(this.selected || this.rootUrl);
     },
   },
   mounted() {
-    this.fillOptions(this.req);
-  },
-  unmounted() {
-    this.abortOngoingNext();
+    // Default destination: the folder the dialog was opened from
+    this.selected = this.req?.url ?? this.rootUrl;
+    this.$emit("update:selected", this.selected);
+    this.loadTree();
   },
   methods: {
     ...mapActions(useLayoutStore, ["showHover"]),
-    abortOngoingNext() {
-      this.nextAbortController.abort();
-    },
-    fillOptions(req) {
-      // Sets the current path and resets
-      // the current items.
-      this.current = req.url;
-      this.items = [];
+    loadTree: async function () {
+      try {
+        const entries = await files.fetchAll(this.rootUrl);
+        // Excluded folders (e.g. the folders being moved) disappear
+        // together with everything inside them
+        const excludedPaths = (this.exclude ?? []).map((u) =>
+          decodeURIComponent(u.replace(/^\/files/, "").replace(/\/$/, ""))
+        );
+        const isExcluded = (path) =>
+          excludedPaths.some((p) => path === p || path.startsWith(p + "/"));
+        const nodes = new Map();
+        const roots = [];
 
-      this.$emit("update:selected", this.current);
+        const dirs = entries
+          .filter((e) => e.isDir && !isExcluded(e.path))
+          .sort((a, b) => a.path.localeCompare(b.path));
 
-      // If the path isn't the root path,
-      // show a button to navigate to the previous
-      // directory.
-      if (req.url !== "/files/") {
-        this.items.push({
-          name: "..",
-          url: url.removeLastDir(req.url) + "/",
-        });
-      }
-
-      // If this folder is empty, finish here.
-      if (req.items === null) return;
-
-      // Otherwise we add every directory to the
-      // move options.
-      for (const item of req.items) {
-        if (!item.isDir) continue;
-        if (this.exclude?.includes(item.url)) continue;
-
-        this.items.push({
-          name: item.name,
-          url: item.url,
-        });
+        for (const entry of dirs) {
+          const nodeUrl = `/files${url.encodePath(entry.path)}/`;
+          const node = { name: entry.name, url: nodeUrl, children: [] };
+          nodes.set(entry.path, node);
+          const parentPath =
+            entry.path.substring(0, entry.path.lastIndexOf("/")) || "/";
+          const parent = nodes.get(parentPath);
+          if (parent) parent.children.push(node);
+          else roots.push(node);
+        }
+        this.tree = roots;
+      } catch (e) {
+        this.$showError(e);
       }
     },
-    next: function (event) {
-      // Retrieves the URL of the directory the user
-      // just clicked in and fill the options with its
-      // content.
-      const uri = event.currentTarget.dataset.url;
-      this.abortOngoingNext();
-      this.nextAbortController = new AbortController();
-      files
-        .fetch(uri, this.nextAbortController.signal)
-        .then(this.fillOptions)
-        .catch((e) => {
-          if (e instanceof StatusError && e.is_canceled) {
-            return;
-          }
-          this.$showError(e);
-        });
+    select: function (nodeUrl) {
+      this.selected = nodeUrl;
+      this.$emit("update:selected", nodeUrl);
     },
-    touchstart(event) {
-      const url = event.currentTarget.dataset.url;
-
-      // In 300 milliseconds, we shall reset the count.
-      setTimeout(() => {
-        this.touches.count = 0;
-      }, 300);
-
-      // If the element the user is touching
-      // is different from the last one he touched,
-      // reset the count.
-      if (this.touches.id !== url) {
-        this.touches.id = url;
-        this.touches.count = 1;
-        return;
-      }
-
-      this.touches.count++;
-
-      // If there is more than one touch already,
-      // open the next screen.
-      if (this.touches.count > 1) {
-        this.next(event);
-      }
-    },
-    itemClick: function (event) {
-      if (this.user.singleClick) this.next(event);
-      else this.select(event);
-    },
-    select: function (event) {
-      // If the element is already selected, unselect it.
-      if (this.selected === event.currentTarget.dataset.url) {
-        this.selected = null;
-        this.$emit("update:selected", this.current);
-        return;
-      }
-
-      // Otherwise select the element.
-      this.selected = event.currentTarget.dataset.url;
-      this.$emit("update:selected", this.selected);
-    },
-    createDir: async function () {
+    createDir: function () {
       this.showHover({
         prompt: "newDir",
         action: null,
-        confirm: (url) => {
-          const paths = url.split("/");
-          this.items.push({
-            name: paths[paths.length - 2],
-            url: url,
-          });
+        confirm: () => {
+          this.loadTree();
         },
         props: {
           redirect: false,
-          base: this.current === this.$route.path ? null : this.current,
+          base: this.selected === this.$route.path ? null : this.selected,
         },
       });
     },
   },
 };
 </script>
+
+<style scoped>
+.file-tree,
+.file-tree__children {
+  list-style: none;
+  padding-left: 1.1em;
+  margin: 0.2em 0;
+}
+
+.file-tree {
+  padding-left: 0;
+  max-height: 16em;
+  overflow-y: auto;
+}
+
+.file-tree__node {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.4em;
+  border-radius: 0.3em;
+  cursor: pointer;
+  color: var(--textPrimary);
+}
+
+.file-tree__node:hover {
+  background: var(--hover);
+}
+
+.file-tree__node--selected {
+  background: var(--blue);
+  color: white;
+}
+
+.file-tree__node .material-icons {
+  font-size: 1.3em;
+}
+</style>

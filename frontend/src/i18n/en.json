@@ -56,7 +56,10 @@
     "renameAll": "Rename all files (create a copy)",
     "singleDecision": "Decide for each conflicting file",
     "favorite": "Add to favourites",
-    "unfavorite": "Remove from favourites"
+    "unfavorite": "Remove from favourites",
+    "batchRename": "Batch rename",
+    "enableNotifications": "Enable notifications",
+    "wrapText": "Toggle word wrap"
   },
   "download": {
     "downloadFile": "Download File",
@@ -64,7 +67,9 @@
     "downloadSelected": "Download Selected"
   },
   "upload": {
-    "abortUpload": "Are you sure you wish to abort?"
+    "abortUpload": "Are you sure you wish to abort?",
+    "completed": "Upload complete",
+    "completedBody": "{count} file(s) uploaded successfully"
   },
   "errors": {
     "forbidden": "You don't have permissions to access this.",
@@ -101,7 +106,9 @@
     "fileEncoding": "File Encoding",
     "emptyTitle": "This folder is empty",
     "emptyHint": "Upload files or create a folder to get started. You can also drag & drop files here.",
-    "sortByType": "Sort by type"
+    "sortByType": "Sort by type",
+    "type": "Type",
+    "columns": "Columns"
   },
   "help": {
     "click": "select file or directory",
@@ -186,7 +193,17 @@
     "currentPassword": "Your password",
     "currentPasswordMessage": "Enter your password to validate this action.",
     "deleteMessageSummary": "Total size: {size}. This cannot be undone.",
-    "deleteMessageNamed": "Are you sure you wish to delete \"{name}\"?"
+    "deleteMessageNamed": "Are you sure you wish to delete \"{name}\"?",
+    "batchRename": "Batch Rename",
+    "batchRenameMessage": "Applies to {count} selected items. Operations run in order: find/replace, prefix, then suffix (before the extension).",
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "prefix": "Prefix",
+    "suffix": "Suffix",
+    "preview": "Preview",
+    "noChange": "Name unchanged",
+    "fullPath": "Full path",
+    "copyPath": "Copy path"
   },
   "search": {
     "images": "Images",
@@ -196,7 +213,10 @@
     "search": "Search...",
     "typeToSearch": "Type to search...",
     "types": "Types",
-    "video": "Video"
+    "video": "Video",
+    "history": "Recent searches",
+    "clearHistory": "Clear history",
+    "everywhere": "Search everywhere"
   },
   "settings": {
     "aceEditorTheme": "Ace editor theme",
@@ -310,7 +330,9 @@
     "signup": "Signup",
     "siteSettings": "Site Settings",
     "recent": "Recent",
-    "favorites": "Favourites"
+    "favorites": "Favourites",
+    "search": "Search",
+    "insights": "Insights"
   },
   "success": {
     "linkCopied": "Link copied!"
@@ -344,6 +366,36 @@
   "recent": {
     "title": "Recent",
     "subtitle": "Most recently modified files across all folders",
+    "empty": "No files yet"
+  },
+  "searchPage": {
+    "title": "Search",
+    "subtitle": "Search files across all folders",
+    "placeholder": "Type a file name…",
+    "type": "Type",
+    "allTypes": "All types",
+    "size": "Size",
+    "anySize": "Any size",
+    "lt1": "Smaller than 1 MB",
+    "b1to10": "1–10 MB",
+    "b10to100": "10–100 MB",
+    "gt100": "Larger than 100 MB",
+    "modified": "Modified",
+    "anyTime": "Any time",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "lastYear": "Last year",
+    "olderYear": "Older than a year",
+    "results": "{count} result(s)",
+    "noResults": "No files match your search"
+  },
+  "insights": {
+    "title": "Storage insights",
+    "subtitle": "Largest and oldest files across all folders",
+    "largest": "Largest files",
+    "oldest": "Oldest files",
+    "totalFiles": "Total files",
+    "totalSize": "Total size",
     "empty": "No files yet"
   }
 }

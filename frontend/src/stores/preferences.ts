@@ -16,12 +16,19 @@ export interface FolderSorting {
   asc: boolean;
 }
 
+export interface ColumnVisibility {
+  size: boolean;
+  modified: boolean;
+  type: boolean;
+}
+
 interface PreferencesState {
   density: Density;
   foldersFirst: boolean;
   typeFilter: TypeFilter;
   favorites: string[];
   sortingByPath: Record<string, FolderSorting>;
+  columns: ColumnVisibility;
 }
 
 const STORAGE_KEY = "cloudvm.preferences.v1";
@@ -33,6 +40,7 @@ function loadState(): PreferencesState {
     typeFilter: "all",
     favorites: [],
     sortingByPath: {},
+    columns: { size: true, modified: true, type: true },
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -47,6 +55,11 @@ function loadState(): PreferencesState {
         parsed.sortingByPath && typeof parsed.sortingByPath === "object"
           ? parsed.sortingByPath
           : {},
+      columns: {
+        size: parsed.columns?.size !== false,
+        modified: parsed.columns?.modified !== false,
+        type: parsed.columns?.type !== false,
+      },
     };
   } catch {
     return fallback;
@@ -95,6 +108,10 @@ export const usePreferencesStore = defineStore("preferences", {
       } else {
         this.favorites.splice(index, 1);
       }
+      this.save();
+    },
+    setColumn(column: keyof ColumnVisibility, visible: boolean) {
+      this.columns[column] = visible;
       this.save();
     },
     setSortingForPath(path: string, sorting: FolderSorting) {

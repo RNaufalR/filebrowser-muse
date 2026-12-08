@@ -25,6 +25,12 @@
             show="rename"
           />
           <action
+            v-if="headerButtons.batchRename"
+            icon="drive_file_rename_outline"
+            :label="t('buttons.batchRename')"
+            @action="layoutStore.showHover('batch-rename')"
+          />
+          <action
             v-if="headerButtons.copy"
             id="copy-button"
             icon="content_copy"
@@ -161,6 +167,8 @@
             :key="chip.value"
             class="chip"
             :class="{ 'chip--active': prefs.typeFilter === chip.value }"
+            :aria-pressed="prefs.typeFilter === chip.value"
+            :aria-label="t(`filters.${chip.value}`)"
             @click="prefs.setTypeFilter(chip.value)"
           >
             {{ t(`filters.${chip.value}`) }}
@@ -171,6 +179,7 @@
             class="toolbar-button"
             :class="{ 'toolbar-button--active': prefs.foldersFirst }"
             :title="t('settings.foldersFirst')"
+            :aria-label="t('settings.foldersFirst')"
             :aria-pressed="prefs.foldersFirst"
             @click="prefs.setFoldersFirst(!prefs.foldersFirst)"
           >
@@ -179,6 +188,7 @@
           <button
             class="toolbar-button"
             :title="t('settings.density')"
+            :aria-label="t('settings.density')"
             @click="
               prefs.setDensity(
                 prefs.density === 'compact' ? 'comfortable' : 'compact'
@@ -191,10 +201,21 @@
           </button>
           <button
             class="toolbar-button"
+            :class="{ 'toolbar-button--active': showColumnsPanel }"
+            :title="t('files.columns')"
+            :aria-label="t('files.columns')"
+            :aria-expanded="showColumnsPanel"
+            @click="showColumnsPanel = !showColumnsPanel"
+          >
+            <i class="material-icons">view_column</i>
+          </button>
+          <button
+            class="toolbar-button"
             :class="{
               'toolbar-button--active': currentViewMode === 'list',
             }"
             :title="t('buttons.switchView')"
+            :aria-label="t('buttons.switchView')"
             @click="setViewMode('list')"
           >
             <i class="material-icons">view_list</i>
@@ -205,6 +226,7 @@
               'toolbar-button--active': currentViewMode === 'mosaic',
             }"
             :title="t('buttons.switchView')"
+            :aria-label="t('buttons.switchView')"
             @click="setViewMode('mosaic')"
           >
             <i class="material-icons">grid_view</i>
@@ -215,11 +237,55 @@
               'toolbar-button--active': currentViewMode === 'mosaic gallery',
             }"
             :title="t('buttons.switchView')"
+            :aria-label="t('buttons.switchView')"
             @click="setViewMode('mosaic gallery')"
           >
             <i class="material-icons">view_module</i>
           </button>
         </div>
+      </div>
+
+      <div v-if="showColumnsPanel" class="columns-panel">
+        <span class="columns-panel__title">{{ t("files.columns") }}</span>
+        <label>
+          <input
+            type="checkbox"
+            :checked="prefs.columns.size"
+            @change="
+              prefs.setColumn(
+                'size',
+                ($event.target as HTMLInputElement).checked
+              )
+            "
+          />
+          {{ t("files.size") }}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            :checked="prefs.columns.type"
+            @change="
+              prefs.setColumn(
+                'type',
+                ($event.target as HTMLInputElement).checked
+              )
+            "
+          />
+          {{ t("files.type") }}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            :checked="prefs.columns.modified"
+            @change="
+              prefs.setColumn(
+                'modified',
+                ($event.target as HTMLInputElement).checked
+              )
+            "
+          />
+          {{ t("files.lastModified") }}
+        </label>
       </div>
 
       <div
@@ -274,6 +340,7 @@
               </p>
 
               <p
+                v-if="prefs.columns.size"
                 :class="{ active: sizeSorted }"
                 class="size"
                 role="button"
@@ -285,7 +352,11 @@
                 <span>{{ t("files.size") }}</span>
                 <i class="material-icons">{{ sizeIcon }}</i>
               </p>
+              <p v-if="prefs.columns.type" class="type">
+                <span>{{ t("files.type") }}</span>
+              </p>
               <p
+                v-if="prefs.columns.modified"
                 :class="{ active: modifiedSorted }"
                 class="modified"
                 role="button"
@@ -323,6 +394,7 @@
             v-bind:type="item.type"
             v-bind:size="item.size"
             v-bind:path="item.path"
+            v-bind:folderSize="folderSizes[item.url]"
           >
           </item>
         </div>
@@ -349,6 +421,7 @@
             v-bind:type="item.type"
             v-bind:size="item.size"
             v-bind:path="item.path"
+            v-bind:folderSize="folderSizes[item.url]"
           >
           </item>
         </div>
@@ -369,6 +442,7 @@
             v-bind:type="item.type"
             v-bind:size="item.size"
             v-bind:path="item.path"
+            v-bind:folderSize="folderSizes[item.url]"
           >
           </item>
         </div>
@@ -463,6 +537,7 @@ import { usePreferencesStore, type TypeFilter } from "@/stores/preferences";
 import { matchesTypeFilter } from "@/utils/fileTypes";
 
 import { users, files as api } from "@/api";
+import { cachedFolderSize, fetchFolderSize } from "@/utils/folderSizes";
 import { enableExec } from "@/utils/constants";
 import * as upload from "@/utils/upload";
 import buttons from "@/utils/buttons";
@@ -485,7 +560,7 @@ import {
   ref,
   watch,
 } from "vue";
-import { useRoute, onBeforeRouteUpdate } from "vue-router";
+import { useRoute, useRouter, onBeforeRouteUpdate } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import { removePrefix } from "@/api/utils";
@@ -542,9 +617,37 @@ const toggleFavorite = () => {
 const { req } = storeToRefs(fileStore);
 
 const route = useRoute();
+const router = useRouter();
 onBeforeRouteUpdate(() => {
   hideContextMenu();
 });
+
+const showColumnsPanel = ref(false);
+
+// Aggregate folder sizes (item 15), filled lazily for visible folders
+// and cached session-wide by utils/folderSizes.
+const folderSizes = ref<Record<string, number>>({});
+
+const loadFolderSizes = () => {
+  const visible = [...dirs.value, ...files.value, ...mergedItems.value];
+  for (const item of visible) {
+    if (!item.isDir || folderSizes.value[item.url] !== undefined) continue;
+    const cached = cachedFolderSize(item.url);
+    if (cached !== undefined) {
+      folderSizes.value = { ...folderSizes.value, [item.url]: cached };
+      continue;
+    }
+    fetchFolderSize(item.url)
+      .then((size) => {
+        folderSizes.value = { ...folderSizes.value, [item.url]: size };
+      })
+      .catch(() => {
+        // size stays unknown; the item keeps showing an ellipsis
+      });
+  }
+};
+
+// (watch registered after the listing computeds below)
 
 const { t } = useI18n();
 
@@ -601,6 +704,15 @@ const files = computed((): Resource[] => {
   return items.value.files.slice(0, _showLimit);
 });
 
+watch([dirs, files, mergedItems], loadFolderSizes);
+
+// Items in the order they are rendered, for keyboard navigation (item 18)
+const navItems = computed(() =>
+  prefs.foldersFirst
+    ? [...items.value.dirs, ...items.value.files]
+    : filteredItems.value
+);
+
 const nameIcon = computed(() => {
   if (nameSorted.value && !ascOrdered.value) {
     return "arrow_upward";
@@ -649,6 +761,7 @@ const headerButtons = computed(() => {
       authStore.user?.perm.download,
     move: fileStore.selectedCount > 0 && authStore.user?.perm.rename,
     copy: fileStore.selectedCount > 0 && authStore.user?.perm.create,
+    batchRename: fileStore.selectedCount > 1 && authStore.user?.perm.rename,
   };
 });
 
@@ -735,10 +848,97 @@ onBeforeUnmount(() => {
 
 const base64 = (name: string) => Base64.encodeURI(name);
 
+let jumpBuffer = "";
+let jumpTimer: number | undefined;
+
+const selectAndReveal = (item: ResourceItem) => {
+  fileStore.selected = [item.index];
+  if (item.index >= showLimit.value) {
+    showLimit.value = item.index + 1;
+  }
+  nextTick(() => {
+    const position = navItems.value.findIndex((i) => i.index === item.index);
+    const elements = document.querySelectorAll("#listing .item:not(.header)");
+    elements[position]?.scrollIntoView({ block: "nearest" });
+  });
+};
+
+const keyboardNavigate = (event: KeyboardEvent): boolean => {
+  const list = navItems.value;
+  if (list.length === 0) return false;
+
+  const currentPos = list.findIndex((i) => i.index === fileStore.selected[0]);
+
+  switch (event.key) {
+    case "ArrowDown":
+    case "ArrowUp": {
+      event.preventDefault();
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      const nextPos = Math.min(
+        list.length - 1,
+        Math.max(0, (currentPos === -1 ? -1 : currentPos) + delta)
+      );
+      selectAndReveal(list[nextPos]);
+      return true;
+    }
+    case "Enter": {
+      if (currentPos === -1) return false;
+      // Let Enter activate a focused button/link instead of opening the item
+      if ((event.target as HTMLElement | null)?.closest("button, a")) {
+        return false;
+      }
+      event.preventDefault();
+      router.push({ path: list[currentPos].url });
+      return true;
+    }
+    case "Backspace": {
+      event.preventDefault();
+      const parent = route.path.endsWith("/")
+        ? route.path.slice(0, -1)
+        : route.path;
+      const up = parent.substring(0, parent.lastIndexOf("/")) + "/";
+      if (up.startsWith("/files")) router.push({ path: up });
+      return true;
+    }
+    case "/": {
+      event.preventDefault();
+      openSearch();
+      return true;
+    }
+    default: {
+      // Quick jump: type the first letter(s) of a file name
+      if (event.key.length !== 1 || !/[\p{L}\p{N}]/u.test(event.key)) {
+        return false;
+      }
+      jumpBuffer += event.key.toLowerCase();
+      window.clearTimeout(jumpTimer);
+      jumpTimer = window.setTimeout(() => (jumpBuffer = ""), 800);
+      const start = currentPos === -1 ? 0 : currentPos + 1;
+      const ordered = [...list.slice(start), ...list.slice(0, start)];
+      const match = ordered.find((i) =>
+        i.name.toLowerCase().startsWith(jumpBuffer)
+      );
+      if (match) selectAndReveal(match);
+      return true;
+    }
+  }
+};
+
 const keyEvent = (event: KeyboardEvent) => {
   // No prompts are shown
   if (layoutStore.currentPrompt !== null) {
     return;
+  }
+
+  const target = event.target as HTMLElement | null;
+  const typing =
+    target &&
+    (target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.isContentEditable);
+
+  if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (keyboardNavigate(event)) return;
   }
 
   if (event.key === "Escape") {
@@ -1386,5 +1586,59 @@ const handleEmptyAreaClick = (e: MouseEvent) => {
   color: var(--textPrimary);
   max-width: 34em;
   margin: 0 auto 1.5em auto;
+}
+
+.columns-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1em;
+  padding: 0.6em 0.8em;
+  margin-bottom: 0.8em;
+  border: 1px solid var(--borderPrimary);
+  border-radius: 0.35em;
+  background: var(--surfacePrimary);
+  color: var(--textPrimary);
+}
+
+.columns-panel__title {
+  font-weight: 600;
+}
+
+.columns-panel label {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  cursor: pointer;
+}
+
+/* Mobile polish (item 6): toolbar wraps, chips scroll horizontally,
+   toolbar controls keep comfortable touch targets */
+@media (max-width: 736px) {
+  .listing-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .listing-toolbar__chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.3em;
+  }
+
+  .chip {
+    white-space: nowrap;
+    min-height: 2.6em;
+  }
+
+  .listing-toolbar__controls {
+    justify-content: flex-end;
+  }
+
+  .toolbar-button {
+    min-width: 2.9em;
+    min-height: 2.9em;
+    justify-content: center;
+  }
 }
 </style>

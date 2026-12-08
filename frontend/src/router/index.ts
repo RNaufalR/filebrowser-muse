@@ -5,6 +5,8 @@ import Layout from "@/views/Layout.vue";
 import Files from "@/views/Files.vue";
 import Share from "@/views/Share.vue";
 import Recent from "@/views/files/Recent.vue";
+import SearchPage from "@/views/files/SearchPage.vue";
+import Insights from "@/views/files/Insights.vue";
 import Users from "@/views/settings/Users.vue";
 import User from "@/views/settings/User.vue";
 import Settings from "@/views/Settings.vue";
@@ -23,6 +25,8 @@ const titles = {
   Share: "buttons.share",
   Files: "files.files",
   Recent: "recent.title",
+  SearchPage: "searchPage.title",
+  Insights: "insights.title",
   Settings: "sidebar.settings",
   ProfileSettings: "settings.profileSettings",
   Shares: "settings.shareManagement",
@@ -76,6 +80,34 @@ const routes = [
         path: "",
         name: "Recent",
         component: Recent,
+      },
+    ],
+  },
+  {
+    path: "/search",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "SearchPage",
+        component: SearchPage,
+      },
+    ],
+  },
+  {
+    path: "/insights",
+    component: Layout,
+    meta: {
+      requiresAuth: true,
+    },
+    children: [
+      {
+        path: "",
+        name: "Insights",
+        component: Insights,
       },
     ],
   },

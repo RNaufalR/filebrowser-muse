@@ -297,6 +297,7 @@
         </div>
       </div>
     </div>
+    <p class="share-brand">{{ instanceName }}</p>
   </div>
 </template>
 
@@ -319,6 +320,7 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { StatusError } from "@/api/utils";
 import { copy } from "@/utils/clipboard";
+import { name as instanceName } from "@/utils/constants";
 
 const error = ref<StatusError | null>(null);
 const showLimit = ref<number>(100);
@@ -538,5 +540,15 @@ onBeforeUnmount(() => {
     height: calc(100vh - 9.8em);
     overflow-y: auto;
   }
+}
+</style>
+
+<style scoped>
+.share-brand {
+  text-align: center;
+  color: var(--textPrimary);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin: 1.2em 0;
 }
 </style>

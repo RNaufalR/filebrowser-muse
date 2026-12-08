@@ -30,6 +30,12 @@
         @action="preview()"
         v-show="isMarkdownFile"
       />
+
+      <action
+        icon="wrap_text"
+        :label="t('buttons.wrapText')"
+        @action="toggleWrap"
+      />
     </header-bar>
 
     <!-- preview container -->
@@ -113,6 +119,13 @@ const router = useRouter();
 
 const editor = ref<Ace.Editor | null>(null);
 const fontSize = ref(parseInt(localStorage.getItem("editorFontSize") || "14"));
+const wordWrap = ref(localStorage.getItem("editorWordWrap") !== "off");
+
+const toggleWrap = () => {
+  wordWrap.value = !wordWrap.value;
+  editor.value?.session.setUseWrapMode(wordWrap.value);
+  localStorage.setItem("editorWordWrap", wordWrap.value ? "on" : "off");
+};
 
 const isPreview = ref(false);
 const previewContent = ref("");
@@ -225,7 +238,7 @@ const initEditor = (fileContent: string) => {
     readOnly: fileStore.req?.type === "textImmutable",
     theme: getEditorTheme(authStore.user?.aceEditorTheme ?? ""),
     mode: modelist.getModeForPath(fileStore.req!.name).mode,
-    wrap: true,
+    wrap: wordWrap.value,
     enableBasicAutocompletion: true,
     enableLiveAutocompletion: true,
     enableSnippets: true,

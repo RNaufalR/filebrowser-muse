@@ -192,3 +192,10 @@ body > div[style*="z-index: 9990"] {
   outline: 1px solid #2195f32d;
   outline-offset: 1px;
 }
+
+/* Visible keyboard focus everywhere (items 73/74). Mouse users are
+   unaffected because :focus-visible only matches keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

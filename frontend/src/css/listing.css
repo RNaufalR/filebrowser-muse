@@ -196,11 +196,21 @@ html[dir="rtl"] #listing {
 }
 
 #listing.list .item .name {
-  width: 50%;
+  width: 40%;
 }
 
 #listing.list .item .size {
-  width: 25%;
+  width: 18%;
+}
+
+/* Configurable columns (item 14) */
+#listing.list .item .type {
+  width: 14%;
+  font-size: 0.9em;
+}
+
+#listing.list .item .modified {
+  width: 28%;
 }
 
 #listing .item.header {

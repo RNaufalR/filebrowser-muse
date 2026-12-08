@@ -55,17 +55,45 @@
                 </div>
               </div>
             </div>
+            <div v-if="history.length > 0" class="boxes">
+              <h3>{{ $t("search.history") }}</h3>
+              <div>
+                <div
+                  tabindex="0"
+                  v-for="h in history"
+                  :key="h"
+                  role="button"
+                  @click="applyHistory(h)"
+                  :aria-label="h"
+                >
+                  <i class="material-icons">history</i>
+                  <p>{{ h }}</p>
+                </div>
+              </div>
+            </div>
           </template>
         </template>
         <ul v-show="results.length > 0">
           <li v-for="(s, k) in filteredResults" :key="k">
             <router-link v-on:click="close" :to="s.url">
-              <i v-if="s.dir" class="material-icons">folder</i>
+              <img
+                v-if="!s.dir && isImageResult(s)"
+                :src="thumbUrl(s)"
+                :alt="s.path"
+                loading="lazy"
+                class="search-thumb"
+              />
+              <i v-else-if="s.dir" class="material-icons">folder</i>
               <i v-else class="material-icons">insert_drive_file</i>
               <span>./{{ s.path }}</span>
             </router-link>
           </li>
         </ul>
+        <div v-show="results.length > 0" class="search-everywhere">
+          <button class="button button--flat" @click="searchEverywhere">
+            {{ $t("search.everywhere") }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -76,10 +104,13 @@ import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 
 import url from "@/utils/url";
-import { search } from "@/api";
+import { search, files as filesApi } from "@/api";
+import { removePrefix } from "@/api/utils";
+import { categoryOf } from "@/utils/fileTypes";
+import { loadSearchHistory, rememberSearch } from "@/utils/searchHistory";
 import { computed, inject, onMounted, ref, watch, onUnmounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { StatusError } from "@/api/utils";
 
@@ -111,6 +142,35 @@ const result = ref<HTMLElement | null>(null);
 const { t } = useI18n();
 
 const route = useRoute();
+const router = useRouter();
+
+const history = ref<string[]>(loadSearchHistory());
+const searchBase = ref<string>("/");
+
+const isImageResult = (item: any) =>
+  categoryOf({
+    isDir: item.dir,
+    name: item.path.split("/").pop() ?? item.path,
+  }) === "image";
+
+const thumbUrl = (item: any) =>
+  filesApi.getPreviewURL(
+    {
+      path: searchBase.value + item.path,
+      modified: new Date(0).toISOString(),
+    } as Resource,
+    "thumb"
+  );
+
+const applyHistory = (value: string) => {
+  prompt.value = value;
+  submit(new Event("submit"));
+};
+
+const searchEverywhere = () => {
+  layoutStore.closeHovers();
+  router.push({ path: "/search", query: { q: prompt.value } });
+};
 
 watch(currentPromptName, (newVal, oldVal) => {
   active.value = newVal === "search";
@@ -180,6 +240,7 @@ onUnmounted(() => {
 });
 
 const open = () => {
+  history.value = loadSearchHistory();
   !active.value && layoutStore.showHover("search");
 };
 
@@ -230,6 +291,10 @@ const submit = async (event: Event) => {
     path = url.removeLastDir(path) + "/";
   }
 
+  searchBase.value = removePrefix(path);
+  if (!searchBase.value.endsWith("/")) searchBase.value += "/";
+  history.value = rememberSearch(prompt.value);
+
   ongoing.value = true;
 
   try {
@@ -249,3 +314,17 @@ const submit = async (event: Event) => {
   ongoing.value = false;
 };
 </script>
+
+<style scoped>
+.search-thumb {
+  width: 2em;
+  height: 2em;
+  object-fit: cover;
+  border-radius: 0.2em;
+  vertical-align: middle;
+}
+
+.search-everywhere {
+  padding: 0.6em 1em;
+}
+</style>
