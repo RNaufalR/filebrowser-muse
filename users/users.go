@@ -6,6 +6,7 @@ import (
 	fberrors "github.com/filebrowser/filebrowser/v2/errors"
 	"github.com/filebrowser/filebrowser/v2/files"
 	"github.com/filebrowser/filebrowser/v2/rules"
+	"github.com/filebrowser/filebrowser/v2/storage/provider"
 	"github.com/spf13/afero"
 )
 
@@ -96,7 +97,10 @@ func (u *User) Clean(baseScope string, followExternalSymlinks bool, fields ...st
 	if u.Fs == nil {
 		scope := u.Scope
 		scope = filepath.Join(baseScope, filepath.Join("/", scope))
-		u.Fs = files.NewFs(afero.NewOsFs(), scope, followExternalSymlinks)
+		// Local is the reference storage provider; its ScopedFs is
+		// exactly the construction this code performed inline before
+		// the provider package existed (storage/provider, Phase 7).
+		u.Fs, _ = provider.NewLocal().ScopedFs(scope, followExternalSymlinks)
 	}
 
 	return nil

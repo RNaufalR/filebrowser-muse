@@ -38,7 +38,8 @@
 }
 
 #login .wrong {
-  background: var(--red);
+  /* --color-error-text keeps white text at 6.53:1 (was --red, 3.6:1) */
+  background: var(--color-error-text);
   color: #fff;
   padding: 0.5em;
   text-align: center;
@@ -71,4 +72,28 @@
   font-weight: 500;
   font-size: 0.9rem;
   margin: 0.5rem 0;
+}
+
+/* Accessible login form (doc Phase 2, §5.3): visible labels and a real
+   <button> for the mode toggle (previously a clickable <p>). */
+#login .login-label {
+  display: block;
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  margin: 0.75em 0 0.25em;
+}
+
+#login .login-toggle {
+  display: block;
+  margin: 0.5rem 0 0.5rem auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: right;
+  color: var(--blue);
+  text-transform: lowercase;
+  font-weight: 500;
+  font-size: 0.9rem;
 }

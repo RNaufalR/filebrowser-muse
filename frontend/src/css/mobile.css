@@ -177,6 +177,29 @@
   }
 }
 
+/* Touch targets (doc Phase 2, §5.3/§5.4): primary controls on touch
+   layouts are at least 44x44 px. Icon .action buttons previously
+   measured ~37 px (24 px icon + 0.4em padding). */
+@media (max-width: 736px) {
+  header .action,
+  #file-selection .action {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  nav .action {
+    min-height: 2.75rem;
+  }
+  .breadcrumbs {
+    overflow-x: auto;
+  }
+  .breadcrumbs span {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 450px) {
   #listing.list .item:not(.header) .modified {
     display: none;

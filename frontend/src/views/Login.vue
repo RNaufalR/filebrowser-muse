@@ -6,26 +6,47 @@
       <p v-if="reason != null" class="logout-message">
         {{ t(`login.logout_reasons.${reason}`) }}
       </p>
-      <div v-if="error !== ''" class="wrong">{{ error }}</div>
+      <div v-if="error !== ''" class="wrong" role="alert">{{ error }}</div>
 
+      <label class="login-label" for="login-username">{{
+        t("login.username")
+      }}</label>
       <input
+        id="login-username"
+        name="username"
         autofocus
         class="input input--block"
         type="text"
+        autocomplete="username"
         autocapitalize="off"
         v-model="username"
         :placeholder="t('login.username')"
       />
+      <label class="login-label" for="login-password">{{
+        t("login.password")
+      }}</label>
       <input
+        id="login-password"
+        name="password"
         class="input input--block"
         type="password"
+        :autocomplete="createMode ? 'new-password' : 'current-password'"
         v-model="password"
         :placeholder="t('login.password')"
       />
+      <label
+        class="login-label"
+        for="login-password-confirm"
+        v-if="createMode"
+        >{{ t("login.passwordConfirm") }}</label
+      >
       <input
+        id="login-password-confirm"
+        name="password-confirm"
         class="input input--block"
         v-if="createMode"
         type="password"
+        autocomplete="new-password"
         v-model="passwordConfirm"
         :placeholder="t('login.passwordConfirm')"
       />
@@ -37,9 +58,14 @@
         :value="createMode ? t('login.signup') : t('login.submit')"
       />
 
-      <p @click="toggleMode" v-if="signup">
+      <button
+        type="button"
+        class="login-toggle"
+        @click="toggleMode"
+        v-if="signup"
+      >
         {{ createMode ? t("login.loginInstead") : t("login.createAnAccount") }}
-      </p>
+      </button>
     </form>
   </div>
 </template>

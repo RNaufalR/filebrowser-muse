@@ -27,6 +27,7 @@ type shareResponse struct {
 	Hash         string `json:"hash"`
 	Path         string `json:"path"`
 	UserID       uint   `json:"userID"`
+	Created      int64  `json:"created"`
 	Expire       int64  `json:"expire"`
 	HasPassword  bool   `json:"hasPassword"`
 	MaxDownloads int    `json:"maxDownloads"`
@@ -38,6 +39,7 @@ func toShareResponse(l *share.Link) *shareResponse {
 		Hash:         l.Hash,
 		Path:         l.Path,
 		UserID:       l.UserID,
+		Created:      l.Created,
 		Expire:       l.Expire,
 		HasPassword:  l.PasswordHash != "",
 		MaxDownloads: l.MaxDownloads,
@@ -180,7 +182,11 @@ var sharePostHandler = withPermShare(func(w http.ResponseWriter, r *http.Request
 		defer r.Body.Close()
 	}
 
-	bytes := make([]byte, 6)
+	// The hash is the bearer credential of the share link: anyone who
+	// knows it can use the link. It therefore gets 128 bits of
+	// crypto/rand entropy (22 base64url characters). Older shares with
+	// 48-bit hashes keep working; they are not re-issued.
+	bytes := make([]byte, 16)
 	_, err := rand.Read(bytes)
 	if err != nil {
 		return http.StatusInternalServerError, err
@@ -193,7 +199,7 @@ var sharePostHandler = withPermShare(func(w http.ResponseWriter, r *http.Request
 	if body.Expires != "" {
 		num, err := strconv.Atoi(body.Expires)
 		if err != nil {
-			return http.StatusInternalServerError, err
+			return http.StatusBadRequest, fmt.Errorf("invalid expires value: %w", err)
 		}
 
 		var add time.Duration
@@ -228,6 +234,7 @@ var sharePostHandler = withPermShare(func(w http.ResponseWriter, r *http.Request
 	s = &share.Link{
 		Path:         r.URL.Path,
 		Hash:         str,
+		Created:      time.Now().Unix(),
 		Expire:       expire,
 		UserID:       d.user.ID,
 		PasswordHash: string(hash),

@@ -227,6 +227,17 @@
           </button>
           <button
             class="toolbar-button"
+            id="details-toggle"
+            :class="{ 'toolbar-button--active': layoutStore.detailsOpen }"
+            :title="t('details.title')"
+            :aria-label="t('details.title')"
+            :aria-expanded="layoutStore.detailsOpen"
+            @click="layoutStore.toggleDetails()"
+          >
+            <i class="material-icons">view_sidebar</i>
+          </button>
+          <button
+            class="toolbar-button"
             :class="{
               'toolbar-button--active': currentViewMode === 'list',
             }"
@@ -330,8 +341,8 @@
           multiple
         />
       </div>
+      <div v-else class="listing-layout">
       <div
-        v-else
         id="listing"
         ref="listing"
         class="file-icons"
@@ -540,6 +551,8 @@
           </div>
         </div>
       </div>
+      <details-panel v-if="layoutStore.detailsOpen" />
+      </div>
     </template>
   </div>
 </template>
@@ -566,6 +579,7 @@ import HeaderBar from "@/components/header/HeaderBar.vue";
 import Action from "@/components/header/Action.vue";
 import Search from "@/components/Search.vue";
 import Item from "@/components/files/ListingItem.vue";
+import DetailsPanel from "@/components/files/DetailsPanel.vue";
 import HomeDashboard from "@/components/files/HomeDashboard.vue";
 import ContextMenu from "@/components/ContextMenu.vue";
 import {
@@ -1536,7 +1550,14 @@ const handleEmptyAreaClick = (e: MouseEvent) => {
 };
 </script>
 <style scoped>
+.listing-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
 #listing {
+  flex: 1;
+  min-width: 0;
   min-height: calc(100vh - 8rem);
 }
 

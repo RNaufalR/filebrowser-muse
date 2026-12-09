@@ -42,12 +42,7 @@ export async function upload(
           ? err.originalResponse.getStatus()
           : 0;
 
-        // Do not retry for file conflict.
-        if (status === 409) {
-          return false;
-        }
-
-        return true;
+        return shouldRetryTusError(status);
       },
       onError: function (error: Error | tus.DetailedError) {
         delete CURRENT_UPLOAD_LIST[filePath];
@@ -82,7 +77,25 @@ export async function upload(
   });
 }
 
-function computeRetryDelays(tusSettings: TusSettings): number[] | undefined {
+/**
+ * Whether a failed TUS request is worth retrying.
+ *
+ * Client errors are deterministic: retrying a conflict (409), an expired
+ * session (401) or a permission failure (403) with the same request cannot
+ * succeed and only delays the real error. Network failures (status 0),
+ * timeouts (408), throttling (429) and server errors (5xx) are transient.
+ */
+export function shouldRetryTusError(status: number): boolean {
+  if (status === 0 || status === 408 || status === 429) {
+    return true;
+  }
+
+  return status >= 500;
+}
+
+export function computeRetryDelays(
+  tusSettings: TusSettings
+): number[] | undefined {
   if (!tusSettings.retryCount || tusSettings.retryCount < 1) {
     // Disable retries altogether
     return undefined;
@@ -103,6 +116,19 @@ function computeRetryDelays(tusSettings: TusSettings): number[] | undefined {
 
 export async function useTus(content: ApiContent) {
   return isTusSupported() && content instanceof Blob;
+}
+
+/** Absolute TUS endpoint URL and settings for a single upload resource. */
+export function tusTarget(filePath: string, overwrite: boolean) {
+  if (!tusSettings) {
+    throw new Error("Tus.io settings are not defined");
+  }
+
+  const path = removePrefix(filePath);
+  return {
+    endpoint: `${origin}${baseURL}${tusEndpoint}${path}?override=${overwrite}`,
+    settings: tusSettings,
+  };
 }
 
 function isTusSupported() {

@@ -36,6 +36,7 @@ import { files as api } from "@/api";
 import { storeToRefs } from "pinia";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore } from "@/stores/preferences";
 
 import HeaderBar from "@/components/header/HeaderBar.vue";
 import Breadcrumbs from "@/components/Breadcrumbs.vue";
@@ -51,6 +52,7 @@ const Preview = defineAsyncComponent(() => import("@/views/files/Preview.vue"));
 
 const layoutStore = useLayoutStore();
 const fileStore = useFileStore();
+const prefs = usePreferencesStore();
 
 const { reload } = storeToRefs(fileStore);
 
@@ -168,6 +170,14 @@ const fetchData = async () => {
   } catch (err) {
     if (err instanceof StatusError && err.is_canceled) {
       return;
+    }
+    if (err instanceof StatusError && err.status === 404) {
+      // Self-heal stale favourites: a favourite whose target no longer
+      // exists is dropped instead of failing the same way on every
+      // click (doc Phase 3, favourites robustness).
+      for (const key of [route.path, `${route.path}/`]) {
+        if (prefs.isFavorite(key)) prefs.removeFavorite(key);
+      }
     }
     if (err instanceof Error) {
       error.value = err;

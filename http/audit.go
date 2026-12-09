@@ -2,10 +2,13 @@ package fbhttp
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -22,12 +25,13 @@ import (
 // overridden with the FB_AUDIT_LOG environment variable.
 
 type auditEntry struct {
-	Time   string `json:"time"`
-	User   string `json:"user"`
-	Action string `json:"action"`
-	Path   string `json:"path"`
-	Status int    `json:"status"`
-	IP     string `json:"ip"`
+	Time      string `json:"time"`
+	User      string `json:"user"`
+	Action    string `json:"action"`
+	Path      string `json:"path"`
+	Status    int    `json:"status"`
+	IP        string `json:"ip"`
+	RequestID string `json:"request_id,omitempty"`
 }
 
 var (
@@ -94,6 +98,11 @@ func auditAction(r *http.Request) string {
 		}
 	case strings.HasPrefix(p, "/api/raw") && r.Method == http.MethodGet:
 		return "download"
+	case strings.HasPrefix(p, "/api/public/share") && r.Method == http.MethodGet:
+		// Metadata view of a public share. Recorded with its response
+		// status, so a 200 entry is an access that actually happened
+		// (after share authentication inside the handler).
+		return "share.access"
 	case strings.HasPrefix(p, "/api/public/dl") && r.Method == http.MethodGet:
 		return "share.download"
 	case strings.HasPrefix(p, "/api/users"):
@@ -133,6 +142,64 @@ func auditUsername(r *http.Request) string {
 	return claims.User.Username
 }
 
+// auditHashPseudonym returns a stable, non-reversible stand-in for a
+// share credential: "sha256:" plus the first 12 hex characters of its
+// SHA-256. An operator can correlate entries about the same share
+// without the log becoming a list of working share links.
+func auditHashPseudonym(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
+	return "sha256:" + hex.EncodeToString(sum[:6])
+}
+
+// redactAuditPath strips share credentials out of a path destined for
+// the audit log. A share hash is a bearer credential and the bypass
+// token of a password-protected share is worse, so neither may ever be
+// written to the log in raw form:
+//
+//   - /api/public/(dl|share)/<hash>/... — the hash segment is replaced
+//     by its pseudonym;
+//   - DELETE /api/share/<hash> — same replacement;
+//   - any "token" or "auth" query parameter value becomes "redacted";
+//     an unparseable query string is dropped entirely.
+func redactAuditPath(r *http.Request, rawPath string) string {
+	pathPart, queryPart := rawPath, ""
+	if i := strings.Index(rawPath, "?"); i >= 0 {
+		pathPart, queryPart = rawPath[:i], rawPath[i+1:]
+	}
+
+	segments := strings.Split(pathPart, "/")
+	redact := func(idx int) {
+		if idx < len(segments) && segments[idx] != "" {
+			segments[idx] = auditHashPseudonym(segments[idx])
+		}
+	}
+	switch {
+	case len(segments) > 4 && segments[1] == "api" && segments[2] == "public":
+		redact(4)
+	case len(segments) > 3 && segments[1] == "api" && segments[2] == "share" && r.Method == http.MethodDelete:
+		redact(3)
+	}
+
+	out := strings.Join(segments, "/")
+	if queryPart != "" {
+		out += "?" + redactAuditQuery(queryPart)
+	}
+	return out
+}
+
+func redactAuditQuery(q string) string {
+	values, err := url.ParseQuery(q)
+	if err != nil {
+		return ""
+	}
+	for _, key := range []string{"token", "auth"} {
+		if _, ok := values[key]; ok {
+			values.Set(key, "redacted")
+		}
+	}
+	return values.Encode()
+}
+
 func auditMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		action := auditAction(r)
@@ -163,13 +230,15 @@ func auditMiddleware(next http.Handler) http.Handler {
 		if r.URL.RawQuery != "" && (action == "move" || action == "download") {
 			path += "?" + r.URL.RawQuery
 		}
+		path = redactAuditPath(r, path)
 		writeAudit(auditEntry{
-			Time:   time.Now().UTC().Format(time.RFC3339),
-			User:   username,
-			Action: action,
-			Path:   path,
-			Status: aw.status,
-			IP:     realip.FromRequest(r),
+			Time:      time.Now().UTC().Format(time.RFC3339),
+			User:      username,
+			Action:    action,
+			Path:      path,
+			Status:    aw.status,
+			IP:        realip.FromRequest(r),
+			RequestID: requestIDFromContext(r.Context()),
 		})
 	})
 }

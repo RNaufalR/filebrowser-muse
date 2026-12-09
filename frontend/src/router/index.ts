@@ -16,6 +16,7 @@ import Settings from "@/views/Settings.vue";
 import GlobalSettings from "@/views/settings/Global.vue";
 import ProfileSettings from "@/views/settings/Profile.vue";
 import Shares from "@/views/settings/Shares.vue";
+import SystemOverview from "@/views/settings/SystemOverview.vue";
 import Errors from "@/views/Errors.vue";
 import { useAuthStore } from "@/stores/auth";
 import { baseURL, name } from "@/utils/constants";
@@ -36,6 +37,7 @@ const titles = {
   Settings: "sidebar.settings",
   ProfileSettings: "settings.profileSettings",
   Shares: "settings.shareManagement",
+  SystemOverview: "settings.systemOverview",
   GlobalSettings: "settings.globalSettings",
   Users: "settings.users",
   User: "settings.user",
@@ -183,6 +185,14 @@ const routes = [
             path: "shares",
             name: "Shares",
             component: Shares,
+          },
+          {
+            path: "system",
+            name: "SystemOverview",
+            component: SystemOverview,
+            meta: {
+              requiresAdmin: true,
+            },
           },
           {
             path: "global",

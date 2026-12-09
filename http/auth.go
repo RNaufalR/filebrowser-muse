@@ -1,12 +1,16 @@
 package fbhttp
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -22,7 +26,96 @@ const (
 	DefaultTokenExpirationTime = time.Hour * 2
 
 	maxAuthBodySize = 1 << 20 // 1 MiB
+
+	// Login failures are limited per peer IP and attempted username.
+	// Ten failures in five minutes is deliberately conservative enough
+	// for shared NAT addresses while still stopping online guessing.
+	maxLoginFailures   = 10
+	loginFailureWindow = 5 * time.Minute
 )
+
+type loginAttempt struct {
+	windowStart time.Time
+	failures    int
+}
+
+type loginAttemptLimiter struct {
+	mu          sync.Mutex
+	byKey       map[string]loginAttempt
+	maxFailures int
+	window      time.Duration
+}
+
+func newLoginAttemptLimiter(maxFailures int, window time.Duration) *loginAttemptLimiter {
+	return &loginAttemptLimiter{
+		byKey:       make(map[string]loginAttempt),
+		maxFailures: maxFailures,
+		window:      window,
+	}
+}
+
+func (l *loginAttemptLimiter) blocked(key string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	attempt, ok := l.byKey[key]
+	if !ok {
+		return false
+	}
+	if now.Sub(attempt.windowStart) >= l.window {
+		delete(l.byKey, key)
+		return false
+	}
+	return attempt.failures >= l.maxFailures
+}
+
+func (l *loginAttemptLimiter) recordFailure(key string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	attempt, ok := l.byKey[key]
+	if !ok || now.Sub(attempt.windowStart) >= l.window {
+		attempt = loginAttempt{windowStart: now}
+	}
+	attempt.failures++
+	l.byKey[key] = attempt
+}
+
+func (l *loginAttemptLimiter) reset(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.byKey, key)
+}
+
+var loginAttempts = newLoginAttemptLimiter(maxLoginFailures, loginFailureWindow)
+
+func loginRateLimitKey(r *http.Request, username string) string {
+	peer := r.RemoteAddr
+	if host, _, err := net.SplitHostPort(peer); err == nil {
+		peer = host
+	}
+	return peer + "\x00" + strings.ToLower(username)
+}
+
+func attemptedLoginUsername(r *http.Request) string {
+	if r.Body == nil {
+		return ""
+	}
+
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxAuthBodySize))
+	if err != nil {
+		return ""
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+
+	var cred struct {
+		Username string `json:"username"`
+	}
+	if err := json.Unmarshal(body, &cred); err != nil {
+		return ""
+	}
+	return cred.Username
+}
 
 type userInfo struct {
 	ID                    uint              `json:"id"`
@@ -162,6 +255,12 @@ func withAdmin(fn handleFunc) handleFunc {
 
 func loginHandler(tokenExpireTime time.Duration) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
+		username := attemptedLoginUsername(r)
+		rateLimitKey := loginRateLimitKey(r, username)
+		if loginAttempts.blocked(rateLimitKey, time.Now()) {
+			return http.StatusTooManyRequests, nil
+		}
+
 		if r.Body != nil {
 			r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodySize)
 		}
@@ -174,11 +273,13 @@ func loginHandler(tokenExpireTime time.Duration) handleFunc {
 		user, err := auther.Auth(r, d.store.Users, d.settings, d.server)
 		switch {
 		case errors.Is(err, os.ErrPermission):
+			loginAttempts.recordFailure(rateLimitKey, time.Now())
 			return http.StatusForbidden, nil
 		case err != nil:
 			return http.StatusInternalServerError, err
 		}
 
+		loginAttempts.reset(rateLimitKey)
 		return printToken(w, r, d, user, tokenExpireTime)
 	}
 }

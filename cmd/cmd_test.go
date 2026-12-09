@@ -17,6 +17,16 @@ func TestEnvCollisions(t *testing.T) {
 	testEnvCollisions(t, rootCmd)
 }
 
+func TestDisableExecDefaultsToTrue(t *testing.T) {
+	flag := rootCmd.Flags().Lookup("disableExec")
+	if flag == nil {
+		t.Fatal("disableExec flag not found")
+	}
+	if flag.DefValue != "true" {
+		t.Fatalf("disableExec default = %q, want true", flag.DefValue)
+	}
+}
+
 func testEnvCollisions(t *testing.T, cmd *cobra.Command) {
 	for _, cmd := range cmd.Commands() {
 		testEnvCollisions(t, cmd)

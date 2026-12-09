@@ -1,5 +1,5 @@
 body {
-  font-family: "Roboto", sans-serif;
+  font-family: var(--font-family-base);
   padding-top: 4em;
   background: var(--background);
   color: var(--textSecondary);
@@ -9,10 +9,13 @@ body {
   box-sizing: border-box;
 }
 
+/* NOTE: :focus is intentionally NOT reset here. An earlier global
+   `outline: 0` on *:focus removed the keyboard focus indicator; the
+   visible replacement is the :focus-visible rule at the end of this
+   file (doc Phase 2, §5.3). */
 *,
 *:hover,
-*:active,
-*:focus {
+*:active {
   outline: 0;
 }
 
@@ -99,7 +102,7 @@ main {
   background: var(--background);
   border-bottom: 1px solid var(--divider);
   position: sticky;
-  z-index: 1000;
+  z-index: var(--z-sticky);
   top: 4em;
 }
 
@@ -145,7 +148,7 @@ html[dir="rtl"] .breadcrumbs a {
 
 .progress div {
   height: 100%;
-  background-color: #40c4ff;
+  background-color: var(--blue);
   width: 0;
   transition: 0.2s ease width;
 }
@@ -188,14 +191,30 @@ body > div[style*="z-index: 9990"] {
   z-index: 10000 !important;
 }
 
-#modal-background .button:focus {
-  outline: 1px solid #2195f32d;
-  outline-offset: 1px;
+/* The previous rule here used #2195f32d (near-transparent) and was
+   effectively invisible; modal buttons now use the same visible
+   indicator as everything else. */
+#modal-background .button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* Visible keyboard focus everywhere (items 73/74). Mouse users are
    unaffected because :focus-visible only matches keyboard focus. */
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Respect reduced-motion globally (doc Phase 2, §5.1): collapses the
+   spin/fade/slide animations used by the shell, dashboard and modals. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

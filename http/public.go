@@ -8,14 +8,33 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/filebrowser/filebrowser/v2/files"
 	"github.com/filebrowser/filebrowser/v2/share"
 	"golang.org/x/crypto/bcrypt"
 )
 
+// Failed password attempts against a public share are rate limited
+// per peer IP and share, with the same conservative parameters as the
+// login limiter (10 failures in 5 minutes). Only attempts that actually
+// present a password are counted: merely opening a password-protected
+// link (which returns 401 to trigger the prompt) must never lock out
+// the legitimate recipient.
+const (
+	maxShareAuthFailures   = 10
+	shareAuthFailureWindow = 5 * time.Minute
+)
+
+var shareAuthAttempts = newLoginAttemptLimiter(maxShareAuthFailures, shareAuthFailureWindow)
+
 var withHashFile = func(fn handleFunc) handleFunc {
 	return func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
+		// Public share responses carry content the owner may revoke at
+		// any moment. Forbid storing them so a revoked share cannot be
+		// resurrected from a browser or intermediary cache.
+		w.Header().Set("Cache-Control", "no-store")
+
 		id, ifPath := ifPathWithName(r)
 		link, err := d.store.Share.GetByHash(id)
 		if err != nil {
@@ -168,12 +187,19 @@ func authenticateShareRequest(r *http.Request, l *share.Link) (int, error) {
 	if password == "" {
 		return http.StatusUnauthorized, nil
 	}
+
+	limitKey := loginRateLimitKey(r, "share:"+l.Hash)
+	if shareAuthAttempts.blocked(limitKey, time.Now()) {
+		return http.StatusTooManyRequests, nil
+	}
 	if err := bcrypt.CompareHashAndPassword([]byte(l.PasswordHash), []byte(password)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			shareAuthAttempts.recordFailure(limitKey, time.Now())
 			return http.StatusUnauthorized, nil
 		}
 		return 0, err
 	}
+	shareAuthAttempts.reset(limitKey)
 
 	return 0, nil
 }

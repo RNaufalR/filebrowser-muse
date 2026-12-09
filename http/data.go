@@ -109,7 +109,7 @@ func handle(fn handleFunc, prefix string, store *storage.Storage, server *settin
 
 		if status >= 400 || err != nil {
 			clientIP := realip.FromRequest(r)
-			log.Printf("%s: %v %s %v", r.URL.Path, status, clientIP, err)
+			log.Printf("%s: %v %s %v [request_id=%s]", r.URL.Path, status, clientIP, err, requestIDFromContext(r.Context()))
 		}
 
 		if status != 0 {

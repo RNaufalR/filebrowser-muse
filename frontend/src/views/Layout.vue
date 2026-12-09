@@ -18,6 +18,7 @@
     </main>
     <prompts></prompts>
     <upload-files></upload-files>
+    <command-palette v-if="layoutStore.paletteOpen"></command-palette>
   </div>
 </template>
 
@@ -30,8 +31,9 @@ import Sidebar from "@/components/Sidebar.vue";
 import Prompts from "@/components/prompts/Prompts.vue";
 import Shell from "@/components/Shell.vue";
 import UploadFiles from "@/components/prompts/UploadFiles.vue";
+import CommandPalette from "@/components/CommandPalette.vue";
 import { enableExec } from "@/utils/constants";
-import { computed, watch } from "vue";
+import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute } from "vue-router";
 
 const layoutStore = useLayoutStore();
@@ -50,5 +52,27 @@ watch(route, () => {
   if (layoutStore.currentPromptName !== "success") {
     layoutStore.closeHovers();
   }
+});
+
+/* Command palette (doc Phase 3): Ctrl/Cmd+K. Not opened while a
+   dialog prompt is up (dialogs own the keyboard), and never inside
+   the Ace editor, whose key handling must not be overridden. */
+const paletteKeydown = (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  if (event.key.toLowerCase() !== "k") return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest(".ace_editor")) return;
+  if (!authStore.isLoggedIn) return;
+  if (layoutStore.currentPrompt !== null || layoutStore.paletteOpen) return;
+  event.preventDefault();
+  layoutStore.setPalette(true);
+};
+
+onMounted(() => {
+  window.addEventListener("keydown", paletteKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", paletteKeydown);
 });
 </script>

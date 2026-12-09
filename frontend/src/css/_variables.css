@@ -28,13 +28,80 @@
   --iconPrimary: var(--icon-blue);
   --iconSecondary: rgb(255, 255, 255);
   --iconTertiary: rgb(204, 204, 204);
-  --textPrimary: rgb(111, 111, 111);
+  /* Darkened from rgb(111,111,111) in the Phase 2 (doc) token pass:
+     111 on --surfaceSecondary measured 4.03:1 (below WCAG AA 4.5:1 for
+     normal text); rgb(95,95,95) measures 5.12:1 on surfaceSecondary and
+     6.12:1 on --background. See docs/architecture/accessibility.md. */
+  --textPrimary: rgb(95, 95, 95);
   --textSecondary: rgb(51, 51, 51);
   --hover: rgba(0, 0, 0, 0.1);
   --borderPrimary: rgba(0, 0, 0, 0.1);
   --borderSecondary: rgba(0, 0, 0, 0.2);
   --dividerPrimary: rgba(255, 255, 255, 0.4);
   --dividerSecondary: rgba(255, 255, 255, 0.9);
+
+  /* ---- Design-system tokens (doc Phase 2, §5.1) ---- */
+  /* Semantic colors. Text variants are chosen for >= 4.5:1 on
+     --background/--surfacePrimary; fill variants may be brighter. */
+  --color-success: #1e7d46;
+  --color-warning: #9a6a00;
+  --color-error: var(--red);
+  --color-error-text: #b3261e;
+  --color-info: var(--blue);
+  --surface-raised: rgb(255, 255, 255);
+  --focus: var(--blue);
+
+  /* Typography */
+  --font-family-base: "Roboto", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  /* Spacing scale (4/8 px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-2:
+    0 2px 2px 0 rgba(0, 0, 0, 0.14), 0 1px 5px 0 rgba(0, 0, 0, 0.12),
+    0 3px 1px -2px rgba(0, 0, 0, 0.2);
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12);
+
+  /* Motion */
+  --motion-fast: 100ms;
+  --motion-base: 200ms;
+  --easing-standard: ease;
+
+  /* Z-index layers (values match the long-standing layout) */
+  --z-nav: 90;
+  --z-sticky: 1000;
+  --z-dropdown: 1000;
+  --z-modal: 10000;
+  --z-toast: 11000;
+
+  /* Breakpoints (documentation tokens; CSS vars cannot drive @media) */
+  --bp-mobile: 736px;
+  --bp-tablet: 1024px;
+  --content-max-width: 960px;
 }
 
 :root.dark {
@@ -57,4 +124,14 @@
   --borderSecondary: rgba(255, 255, 255, 0.15);
   --dividerPrimary: rgba(30, 30, 30, 0.4);
   --dividerSecondary: rgba(30, 30, 30, 0.6);
+
+  /* Semantic colors on dark surfaces (measured in accessibility.md) */
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-error: #f28b82;
+  --color-error-text: #f28b82;
+  --color-info: #38bdf8;
+  --surface-raised: rgb(43, 54, 61);
+  /* #38bdf8 measures 6.91:1 on --surfacePrimary; --blue only 3.61:1 */
+  --focus: #38bdf8;
 }

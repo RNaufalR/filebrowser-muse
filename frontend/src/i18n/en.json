@@ -62,6 +62,15 @@
     "enableNotifications": "Enable notifications",
     "wrapText": "Toggle word wrap"
   },
+  "details": {
+    "calculating": "Calculating…",
+    "extension": "Extension",
+    "folderSize": "Total size",
+    "itemsSelected": "{count} items selected",
+    "location": "Location",
+    "symlink": "Symbolic link",
+    "title": "Details"
+  },
   "download": {
     "downloadFile": "Download File",
     "downloadFolder": "Download Folder",
@@ -102,7 +111,8 @@
     "csvSeparators": {
       "comma": "Comma (,)",
       "semicolon": "Semicolon (;)",
-      "both": "Both (,) and (;)"
+      "both": "Both (,) and (;)",
+      "tab": "Tab"
     },
     "fileEncoding": "File Encoding",
     "emptyTitle": "This folder is empty",
@@ -142,6 +152,20 @@
     }
   },
   "permanent": "Permanent",
+  "palette": {
+    "actions": "Actions",
+    "favorites": "Favorites",
+    "folders": "Folders in this directory",
+    "go": "Go to",
+    "noResults": "No commands found",
+    "placeholder": "Type a command or search…",
+    "refresh": "Refresh",
+    "title": "Command palette",
+    "view": "View",
+    "viewGallery": "View as gallery",
+    "viewGrid": "View as grid",
+    "viewList": "View as list"
+  },
   "prompts": {
     "copy": "Copy",
     "copyMessage": "Choose the location to copy your files to:",
@@ -199,6 +223,7 @@
     "deleteMessageNamed": "Are you sure you wish to delete \"{name}\"?",
     "batchRename": "Batch Rename",
     "batchRenameMessage": "Applies to {count} selected items. Operations run in order: find/replace, prefix, then suffix (before the extension).",
+    "bulkPartial": "{done} of {total} completed. Failed: {names}",
     "find": "Find",
     "replaceWith": "Replace with",
     "prefix": "Prefix",
@@ -303,7 +328,22 @@
     "settingsUpdated": "Settings updated!",
     "shareDuration": "Share Duration",
     "shareManagement": "Share Management",
+    "systemOverview": "System Overview",
     "shareDeleted": "Share deleted!",
+    "shareCreated": "Created",
+    "shareExpires": "Expires",
+    "shareStatus": "Status",
+    "shareDownloads": "Downloads",
+    "sharePassword": "Password",
+    "shareStatusActive": "Active",
+    "shareStatusExpiring": "Expiring soon",
+    "shareStatusExhausted": "Download limit reached",
+    "shareStatusExpired": "Expired",
+    "sharesActive": "Active shares",
+    "sharesExpiringSoon": "Expiring within 7 days",
+    "sharesProtected": "Password protected",
+    "sharesExhausted": "Download limit reached",
+    "revokeSelected": "Revoke selected",
     "singleClick": "Use single clicks to open files and directories",
     "sunsetBody": "This project is being wound down. It is archived on 2026-09-01, after which there will be no further releases, bug fixes, or security fixes. Existing releases and Docker images stay online. Do not expose this instance directly to the internet without authentication in front of it.",
     "sunsetLink": "Read the project status, known unfixed security issues, and hardening guidance",
@@ -353,7 +393,8 @@
     "duplicates": "Duplicates"
   },
   "success": {
-    "linkCopied": "Link copied!"
+    "linkCopied": "Link copied!",
+    "sharesRevoked": "Selected shares revoked!"
   },
   "time": {
     "days": "Days",
@@ -400,6 +441,7 @@
     "b10to100": "10–100 MB",
     "gt100": "Larger than 100 MB",
     "modified": "Modified",
+    "extension": "Extension",
     "anyTime": "Any time",
     "last7": "Last 7 days",
     "last30": "Last 30 days",
@@ -442,6 +484,64 @@
     "status": "Status",
     "ip": "IP"
   },
+  "overview": {
+    "title": "System Overview",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "snapshotNote": "A snapshot taken when this page loads or is refreshed — not a live feed.",
+    "version": "Version",
+    "startedAt": "Process started",
+    "uptime": "Uptime",
+    "health": "Readiness",
+    "healthStatus": {
+      "ok": "Ready",
+      "degraded": "Degraded",
+      "unknown": "Unknown"
+    },
+    "check": {
+      "database": "Settings database",
+      "storageRoot": "Storage root"
+    },
+    "checkStatus": {
+      "ok": "OK",
+      "error": "Failed",
+      "unknown": "Unknown (timed out)"
+    },
+    "usersAndShares": "Users & Sharing",
+    "usersTotal": "Total users",
+    "sharesTotal": "Total shares",
+    "sharesActive": "Active shares",
+    "sharesExpiringSoon": "Expiring within 7 days",
+    "sharesPasswordProtected": "Password-protected shares",
+    "sharesExhausted": "Download limit exhausted",
+    "sharesExpired": "Expired (not yet purged)",
+    "storage": "Storage",
+    "provider": "Provider",
+    "capabilities": "Proven capabilities",
+    "diskRootVolume": "Root volume usage",
+    "runtimeMetrics": "Runtime Metrics (in-memory)",
+    "metricsSince": "Counting since {time}; counters reset when the server restarts.",
+    "requests": "Requests {cls}",
+    "authFailures": "Login auth failures (403)",
+    "rateLimitRejections": "Rate-limit rejections (429)",
+    "securityEvents": "Recorded Security Events",
+    "securityWindow": "Derived from the last {entries} of at most {limit} audit-log entries. Only recorded events are counted.",
+    "loginFailures": "Recorded login failures",
+    "loginRateLimited": "Recorded login rate-limit hits",
+    "shareAccesses": "Recorded share accesses",
+    "shareAccessFailures": "Recorded failed share accesses",
+    "shareDownloads": "Recorded share downloads",
+    "sharesCreatedDeleted": "Shares created / deleted",
+    "lastEventAt": "Last recorded event",
+    "unavailableTitle": "Not Available",
+    "notAvailable": "Not available",
+    "unavailableMetric": {
+      "perUserStorageDistribution": "Per-user storage distribution",
+      "onlineUsers": "Online users",
+      "requestLatency": "Request latency distribution",
+      "purgedExpiredShares": "Already-purged expired shares"
+    }
+  },
   "duplicates": {
     "title": "Duplicate Finder",
     "subtitle": "Files with the same name and size inside {folder}",
@@ -453,5 +553,68 @@
     "confirmed": "Identical",
     "possible": "Possible duplicate",
     "wasted": "wasted {size}"
+  },
+  "transfers": {
+    "title": "Transfers",
+    "status": {
+      "queued": "Queued",
+      "preparing": "Preparing",
+      "uploading": "Uploading",
+      "paused": "Paused",
+      "retrying": "Retrying",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "needs-attention": "Needs attention"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Retry",
+    "cancel": "Cancel transfer",
+    "dismiss": "Dismiss",
+    "clearHistory": "Clear history",
+    "reselect": "Select the file again",
+    "reselectMismatch": "That file does not match the original (name, size or modification time).",
+    "interrupted": "Interrupted by a page reload. Select the file again to restart this transfer.",
+    "fileUnavailable": "The file is no longer available. Select it again to restart.",
+    "sessionExpired": "Your session expired during the transfer. Sign in again, then resume.",
+    "conflict": "A file with this name already exists on the server. Dismiss this entry and upload again to choose how to resolve it.",
+    "fallbackNoPause": "This transfer uses the basic upload transport, which cannot pause or resume; it can only be cancelled or retried from the start.",
+    "remaining": "remaining",
+    "announceCompleted": "Upload of {name} completed",
+    "announceFailed": "Upload of {name} failed",
+    "announceNeedsAttention": "Upload of {name} needs attention"
+  },
+  "archive": {
+    "title": "Archive contents",
+    "entries": "{count} entries",
+    "compressed": "compressed",
+    "totalSize": "Total uncompressed size",
+    "truncated": "Only the first {count} entries are shown.",
+    "suspicious": "Unusually high compression ratio — this may be a decompression bomb. Nothing was extracted.",
+    "unsafeEntry": "Unsafe path",
+    "symlinkEntry": "Symbolic link",
+    "loadFailed": "This archive could not be read.",
+    "notExtracted": "Preview only — nothing was extracted."
+  },
+  "imageMeta": {
+    "title": "Image details",
+    "dimensions": "Dimensions",
+    "format": "Format",
+    "camera": "Camera",
+    "takenAt": "Taken at",
+    "orientation": "Orientation",
+    "hasLocation": "Contains location data (coordinates are not shown)"
+  },
+  "csv": {
+    "searchPlaceholder": "Search loaded rows",
+    "page": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "noMatches": "No loaded rows match your search."
+  },
+  "pdf": {
+    "fallback": "If the PDF does not appear, your browser may have blocked the built-in viewer.",
+    "openInNewTab": "Open in new tab"
   }
 }

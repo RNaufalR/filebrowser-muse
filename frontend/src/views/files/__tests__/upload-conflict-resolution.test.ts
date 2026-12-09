@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
 import FileListing from "@/views/files/FileListing.vue";
 import UploadPrompt from "@/components/prompts/Upload.vue";
 
@@ -62,6 +63,7 @@ vi.mock("@/components/files/ListingItem.vue", () => ({ default: {} }));
 vi.mock("@/components/ContextMenu.vue", () => ({ default: {} }));
 vi.mock("vue-router", () => ({
   useRoute: () => ({ path: "/files/target/" }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   onBeforeRouteUpdate: vi.fn(),
 }));
 vi.mock("vue-i18n", async (importOriginal) => ({
@@ -123,6 +125,10 @@ function uploadFlags() {
 describe("upload conflict resolution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // FileListing uses the real preferences store (not mocked above);
+    // it requires an active Pinia instance, as in the real app where
+    // main.ts installs Pinia before mounting.
+    setActivePinia(createPinia());
     harness.fileStore.preselect = "";
     vi.stubGlobal("window", {
       innerWidth: 1024,

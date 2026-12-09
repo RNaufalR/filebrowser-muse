@@ -68,11 +68,14 @@
 <script setup lang="ts">
 import { computed, inject, ref } from "vue";
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 import { files as api } from "@/api";
+import { runBulk } from "@/utils/bulk";
 
 const $showError = inject<IToastError>("$showError")!;
+const { t } = useI18n();
 
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
@@ -129,26 +132,27 @@ const hasChanges = computed(() => previewRows.value.some((r) => r.changed));
 const applyRename = async () => {
   submitting.value = true;
   error.value = "";
-  const failures: string[] = [];
   try {
-    for (const row of previewRows.value) {
-      if (!row.changed) continue;
+    const changed = previewRows.value.filter((row) => row.changed);
+    const outcome = await runBulk(changed, async (row) => {
       const from = row.from.endsWith("/") ? row.from.slice(0, -1) : row.from;
       const base = from.substring(0, from.lastIndexOf("/") + 1);
-      try {
-        await api.move([
-          { from: row.from, to: base + encodeURIComponent(row.newName) },
-        ]);
-      } catch {
-        failures.push(row.oldName);
-      }
-    }
-    if (failures.length > 0) {
-      error.value = failures.join(", ");
+      await api.move([
+        { from: row.from, to: base + encodeURIComponent(row.newName) },
+      ]);
+    });
+    fileStore.reload = true;
+    if (outcome.failed.length === 0) {
+      layoutStore.closeHovers();
+    } else {
+      // Partial success is reported as partial, with the failed names
+      error.value = t("prompts.bulkPartial", {
+        done: outcome.succeeded.length,
+        total: outcome.total,
+        names: outcome.failed.map((f) => f.item.oldName).join(", "),
+      });
       $showError(new Error(error.value));
     }
-    fileStore.reload = true;
-    if (failures.length === 0) layoutStore.closeHovers();
   } finally {
     submitting.value = false;
   }

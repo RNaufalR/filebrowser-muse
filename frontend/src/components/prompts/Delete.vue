@@ -57,6 +57,7 @@ import { mapActions, mapState, mapWritableState } from "pinia";
 import { files as api } from "@/api";
 import { removePrefix } from "@/api/utils";
 import { isTrashPath, moveToTrash } from "@/utils/trash";
+import { runBulk } from "@/utils/bulk";
 import buttons from "@/utils/buttons";
 import { filesize } from "@/utils";
 import { useFileStore } from "@/stores/file";
@@ -124,16 +125,13 @@ export default {
           return;
         }
 
-        const promises = [];
-        for (const index of this.selected) {
-          const item = this.req.items[index];
-          promises.push(
-            isTrashPath(item.path) ? api.remove(item.url) : moveToTrash(item)
-          );
-        }
+        const targets = this.selected
+          .map((index) => this.req.items[index])
+          .filter(Boolean);
 
-        await Promise.all(promises);
-        buttons.success("delete");
+        const outcome = await runBulk(targets, (item) =>
+          isTrashPath(item.path) ? api.remove(item.url) : moveToTrash(item)
+        );
 
         const nearbyItem =
           this.req.items[Math.max(0, Math.min(this.selected) - 1)];
@@ -141,6 +139,22 @@ export default {
         this.preselect = nearbyItem?.path;
 
         this.reload = true;
+
+        if (outcome.failed.length === 0) {
+          buttons.success("delete");
+        } else {
+          // Report exactly which items failed; never claim full success
+          buttons.done("delete");
+          this.$showError(
+            new Error(
+              this.$t("prompts.bulkPartial", {
+                done: outcome.succeeded.length,
+                total: outcome.total,
+                names: outcome.failed.map((f) => f.item.name).join(", "),
+              })
+            )
+          );
+        }
       } catch (e) {
         buttons.done("delete");
         this.$showError(e);

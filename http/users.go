@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,7 +20,7 @@ import (
 )
 
 var (
-	NonModifiableFieldsForNonAdmin = []string{"Username", "Scope", "LockPassword", "Perm", "Commands", "Rules"}
+	NonModifiableFieldsForNonAdmin = []string{"Username", "Scope", "LockPassword", "Perm", "Commands", "Rules", "TokenVersion"}
 )
 
 type modifyUserRequest struct {
@@ -216,26 +217,49 @@ var userPutHandler = withSelfOrAdmin(func(w http.ResponseWriter, r *http.Request
 		}
 	}
 
+	changesPassword := false
+	passwordActuallyChanged := false
+	var storedUser *users.User
+	for _, field := range req.Which {
+		if strings.EqualFold(field, "password") {
+			changesPassword = true
+			break
+		}
+	}
+
 	if len(req.Which) == 0 || (len(req.Which) == 1 && req.Which[0] == "all") {
 		if !d.user.Perm.Admin {
 			return http.StatusForbidden, nil
 		}
 
+		storedUser, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, d.raw.(uint))
+		if err != nil {
+			return http.StatusInternalServerError, err
+		}
+
+		// TokenVersion is server-managed. Preserve the stored value unless
+		// this request actually changes the password, in which case all
+		// previously issued tokens must stop working.
+		req.Data.TokenVersion = storedUser.TokenVersion
 		if req.Data.Password != "" {
+			if !users.CheckPwd(req.Data.Password, storedUser.Password) {
+				req.Data.TokenVersion++
+			}
 			req.Data.Password, err = users.ValidateAndHashPwd(req.Data.Password, d.settings.MinimumPasswordLength)
 			if err != nil {
 				return http.StatusBadRequest, err
 			}
 		} else {
-			var suser *users.User
-			suser, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, d.raw.(uint))
-			if err != nil {
-				return http.StatusInternalServerError, err
-			}
-			req.Data.Password = suser.Password
+			req.Data.Password = storedUser.Password
 		}
 
 		req.Which = []string{}
+	} else if changesPassword {
+		storedUser, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, d.raw.(uint))
+		if err != nil {
+			return http.StatusInternalServerError, err
+		}
+		passwordActuallyChanged = !users.CheckPwd(req.Data.Password, storedUser.Password)
 	}
 
 	for k, v := range req.Which {
@@ -257,6 +281,13 @@ var userPutHandler = withSelfOrAdmin(func(w http.ResponseWriter, r *http.Request
 			if !d.user.Perm.Admin && v == f {
 				return http.StatusForbidden, nil
 			}
+		}
+	}
+
+	if passwordActuallyChanged {
+		req.Data.TokenVersion = storedUser.TokenVersion + 1
+		if !slices.Contains(req.Which, "TokenVersion") {
+			req.Which = append(req.Which, "TokenVersion")
 		}
 	}
 

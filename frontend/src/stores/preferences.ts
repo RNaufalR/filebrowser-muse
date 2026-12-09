@@ -144,6 +144,44 @@ export const usePreferencesStore = defineStore("preferences", {
       }
       this.save();
     },
+    removeFavorite(path: string) {
+      const index = this.favorites.indexOf(path);
+      if (index === -1) return;
+      this.favorites.splice(index, 1);
+      this.save();
+    },
+    /**
+     * Keep favourites pointing at real items after a rename/move:
+     * an exact match is rewritten, and favourites inside a moved
+     * folder follow it by prefix. Unrelated entries are untouched.
+     */
+    updateFavoritePath(from: string, to: string) {
+      if (from === to) return;
+      // Favourite keys for folders carry a trailing slash; keep it so
+      // later isFavorite(url) lookups keep matching.
+      const target = from.endsWith("/") && !to.endsWith("/") ? `${to}/` : to;
+      let changed = false;
+      this.favorites = this.favorites.map((fav) => {
+        if (fav === from) {
+          changed = true;
+          return target;
+        }
+        if (from.endsWith("/") && fav.startsWith(from)) {
+          changed = true;
+          return target + fav.slice(from.length);
+        }
+        return fav;
+      });
+      if (changed) this.save();
+    },
+    /** Drop every favourite for which `keep` returns false. */
+    pruneFavorites(keep: (path: string) => boolean) {
+      const next = this.favorites.filter(keep);
+      if (next.length !== this.favorites.length) {
+        this.favorites = next;
+        this.save();
+      }
+    },
     setColumn(column: keyof ColumnVisibility, visible: boolean) {
       this.columns[column] = visible;
       this.save();

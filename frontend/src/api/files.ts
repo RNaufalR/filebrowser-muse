@@ -217,6 +217,17 @@ export async function importFromUrl(remoteUrl: string, dest: string) {
   });
 }
 
+/**
+ * Safe archive preview (doc Phase 5): fetch the ZIP central-directory
+ * listing for a file. Metadata only — no entry contents are read.
+ */
+export async function fetchArchive(file: ResourceItem) {
+  return fetchJSON<import("@/utils/archive").ArchiveListing>(
+    `/api/archive${file.path}`,
+    {}
+  );
+}
+
 export async function checksum(url: string, algo: ChecksumAlg) {
   const data = await resourceAction(`${url}?checksum=${algo}`, "GET");
   return (await data.json()).checksums[algo];

@@ -62,6 +62,15 @@
     "enableNotifications": "Aktifkan notifikasi",
     "wrapText": "Bungkus teks"
   },
+  "details": {
+    "calculating": "Menghitung…",
+    "extension": "Ekstensi",
+    "folderSize": "Ukuran total",
+    "itemsSelected": "{count} item dipilih",
+    "location": "Lokasi",
+    "symlink": "Tautan simbolik",
+    "title": "Detail"
+  },
   "download": {
     "downloadFile": "Unduh File",
     "downloadFolder": "Unduh Folder",
@@ -102,7 +111,8 @@
     "csvSeparators": {
       "comma": "Koma (,)",
       "semicolon": "Titik koma (;)",
-      "both": "Keduanya (,) dan (;)"
+      "both": "Keduanya (,) dan (;)",
+      "tab": "Tab"
     },
     "fileEncoding": "Pengodean File",
     "emptyTitle": "Folder ini kosong",
@@ -142,6 +152,20 @@
     }
   },
   "permanent": "Permanen",
+  "palette": {
+    "actions": "Tindakan",
+    "favorites": "Favorit",
+    "folders": "Folder di direktori ini",
+    "go": "Buka",
+    "noResults": "Tidak ada perintah ditemukan",
+    "placeholder": "Ketik perintah atau cari…",
+    "refresh": "Muat ulang",
+    "title": "Palet perintah",
+    "view": "Tampilan",
+    "viewGallery": "Tampilan galeri",
+    "viewGrid": "Tampilan kisi",
+    "viewList": "Tampilan daftar"
+  },
   "prompts": {
     "copy": "Salin",
     "copyMessage": "Pilih lokasi untuk menyalin file Anda:",
@@ -199,6 +223,7 @@
     "deleteMessageNamed": "Anda yakin ingin menghapus \"{name}\"?",
     "batchRename": "Ubah Nama Massal",
     "batchRenameMessage": "Berlaku untuk {count} item terpilih. Operasi dijalankan berurutan: cari/ganti, awalan, lalu akhiran (sebelum ekstensi).",
+    "bulkPartial": "{done} dari {total} selesai. Gagal: {names}",
     "find": "Cari",
     "replaceWith": "Ganti dengan",
     "prefix": "Awalan",
@@ -303,7 +328,22 @@
     "settingsUpdated": "Pengaturan diperbarui!",
     "shareDuration": "Durasi Bagikan",
     "shareManagement": "Manajemen Bagikan",
+    "systemOverview": "Ringkasan Sistem",
     "shareDeleted": "Bagikan dihapus!",
+    "shareCreated": "Dibuat",
+    "shareExpires": "Kedaluwarsa",
+    "shareStatus": "Status",
+    "shareDownloads": "Unduhan",
+    "sharePassword": "Kata Sandi",
+    "shareStatusActive": "Aktif",
+    "shareStatusExpiring": "Segera kedaluwarsa",
+    "shareStatusExhausted": "Batas unduhan tercapai",
+    "shareStatusExpired": "Kedaluwarsa",
+    "sharesActive": "Bagikan aktif",
+    "sharesExpiringSoon": "Kedaluwarsa dalam 7 hari",
+    "sharesProtected": "Dilindungi kata sandi",
+    "sharesExhausted": "Batas unduhan tercapai",
+    "revokeSelected": "Cabut yang dipilih",
     "singleClick": "Gunakan satu klik untuk membuka file dan direktori",
     "sunsetBody": "Proyek ini sedang dihentikan. Proyek diarsipkan pada 2026-09-01, setelah itu tidak akan ada lagi rilis, perbaikan bug, atau perbaikan keamanan. Rilis dan image Docker yang ada tetap tersedia daring. Jangan ekspos instans ini langsung ke internet tanpa autentikasi di depannya.",
     "sunsetLink": "Baca status proyek, masalah keamanan yang diketahui belum diperbaiki, dan panduan pengerasan",
@@ -353,7 +393,8 @@
     "duplicates": "Duplikat"
   },
   "success": {
-    "linkCopied": "Tautan disalin!"
+    "linkCopied": "Tautan disalin!",
+    "sharesRevoked": "Bagikan terpilih dicabut!"
   },
   "time": {
     "days": "Hari",
@@ -400,6 +441,7 @@
     "b10to100": "10–100 MB",
     "gt100": "Lebih dari 100 MB",
     "modified": "Diubah",
+    "extension": "Ekstensi",
     "anyTime": "Kapan saja",
     "last7": "7 hari terakhir",
     "last30": "30 hari terakhir",
@@ -442,6 +484,64 @@
     "status": "Status",
     "ip": "IP"
   },
+  "overview": {
+    "title": "Ringkasan Sistem",
+    "refresh": "Muat ulang",
+    "loading": "Memuat…",
+    "snapshotNote": "Cuplikan pada saat halaman ini dimuat atau dimuat ulang — bukan tampilan real-time.",
+    "version": "Versi",
+    "startedAt": "Proses dimulai",
+    "uptime": "Waktu aktif",
+    "health": "Kesiapan",
+    "healthStatus": {
+      "ok": "Siap",
+      "degraded": "Terganggu",
+      "unknown": "Tidak diketahui"
+    },
+    "check": {
+      "database": "Basis data pengaturan",
+      "storageRoot": "Root penyimpanan"
+    },
+    "checkStatus": {
+      "ok": "OK",
+      "error": "Gagal",
+      "unknown": "Tidak diketahui (habis waktu)"
+    },
+    "usersAndShares": "Pengguna & Berbagi",
+    "usersTotal": "Total pengguna",
+    "sharesTotal": "Total berbagi",
+    "sharesActive": "Berbagi aktif",
+    "sharesExpiringSoon": "Kedaluwarsa dalam 7 hari",
+    "sharesPasswordProtected": "Berbagi berpassword",
+    "sharesExhausted": "Batas unduhan habis",
+    "sharesExpired": "Kedaluwarsa (belum dibersihkan)",
+    "storage": "Penyimpanan",
+    "provider": "Provider",
+    "capabilities": "Kapabilitas terbukti",
+    "diskRootVolume": "Penggunaan volume root",
+    "runtimeMetrics": "Metrik Runtime (dalam memori)",
+    "metricsSince": "Dihitung sejak {time}; penghitung direset saat server dimulai ulang.",
+    "requests": "Permintaan {cls}",
+    "authFailures": "Kegagalan autentikasi login (403)",
+    "rateLimitRejections": "Penolakan rate-limit (429)",
+    "securityEvents": "Peristiwa Keamanan Tercatat",
+    "securityWindow": "Diturunkan dari {entries} entri terakhir log audit (maksimum {limit}). Hanya peristiwa yang tercatat yang dihitung.",
+    "loginFailures": "Kegagalan login tercatat",
+    "loginRateLimited": "Login kena rate-limit tercatat",
+    "shareAccesses": "Akses berbagi tercatat",
+    "shareAccessFailures": "Akses berbagi gagal tercatat",
+    "shareDownloads": "Unduhan berbagi tercatat",
+    "sharesCreatedDeleted": "Berbagi dibuat / dihapus",
+    "lastEventAt": "Peristiwa terakhir tercatat",
+    "unavailableTitle": "Tidak Tersedia",
+    "notAvailable": "Tidak tersedia",
+    "unavailableMetric": {
+      "perUserStorageDistribution": "Distribusi penyimpanan per pengguna",
+      "onlineUsers": "Pengguna online",
+      "requestLatency": "Distribusi latensi permintaan",
+      "purgedExpiredShares": "Berbagi kedaluwarsa yang sudah dibersihkan"
+    }
+  },
   "duplicates": {
     "title": "Pencari Duplikat",
     "subtitle": "File dengan nama dan ukuran sama di dalam {folder}",
@@ -453,5 +553,68 @@
     "confirmed": "Identik",
     "possible": "Kemungkinan duplikat",
     "wasted": "terbuang {size}"
+  },
+  "transfers": {
+    "title": "Transfer",
+    "status": {
+      "queued": "Dalam antrean",
+      "preparing": "Menyiapkan",
+      "uploading": "Mengunggah",
+      "paused": "Dijeda",
+      "retrying": "Mencoba lagi",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "cancelled": "Dibatalkan",
+      "needs-attention": "Perlu perhatian"
+    },
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "retry": "Coba lagi",
+    "cancel": "Batalkan transfer",
+    "dismiss": "Tutup",
+    "clearHistory": "Hapus riwayat",
+    "reselect": "Pilih file lagi",
+    "reselectMismatch": "File itu tidak cocok dengan aslinya (nama, ukuran, atau waktu modifikasi).",
+    "interrupted": "Terputus karena halaman dimuat ulang. Pilih file lagi untuk memulai ulang transfer ini.",
+    "fileUnavailable": "File tidak lagi tersedia. Pilih lagi untuk memulai ulang.",
+    "sessionExpired": "Sesi Anda berakhir selama transfer. Masuk lagi, lalu lanjutkan.",
+    "conflict": "File dengan nama ini sudah ada di server. Tutup entri ini dan unggah lagi untuk memilih cara menyelesaikannya.",
+    "fallbackNoPause": "Transfer ini memakai transport unggah dasar yang tidak dapat dijeda atau dilanjutkan; hanya dapat dibatalkan atau dicoba lagi dari awal.",
+    "remaining": "tersisa",
+    "announceCompleted": "Unggahan {name} selesai",
+    "announceFailed": "Unggahan {name} gagal",
+    "announceNeedsAttention": "Unggahan {name} perlu perhatian"
+  },
+  "archive": {
+    "title": "Isi arsip",
+    "entries": "{count} entri",
+    "compressed": "terkompresi",
+    "totalSize": "Total ukuran tidak terkompresi",
+    "truncated": "Hanya {count} entri pertama yang ditampilkan.",
+    "suspicious": "Rasio kompresi sangat tinggi — ini mungkin decompression bomb. Tidak ada yang diekstrak.",
+    "unsafeEntry": "Path tidak aman",
+    "symlinkEntry": "Tautan simbolik",
+    "loadFailed": "Arsip ini tidak dapat dibaca.",
+    "notExtracted": "Hanya pratinjau — tidak ada yang diekstrak."
+  },
+  "imageMeta": {
+    "title": "Detail gambar",
+    "dimensions": "Dimensi",
+    "format": "Format",
+    "camera": "Kamera",
+    "takenAt": "Diambil pada",
+    "orientation": "Orientasi",
+    "hasLocation": "Mengandung data lokasi (koordinat tidak ditampilkan)"
+  },
+  "csv": {
+    "searchPlaceholder": "Cari di baris yang dimuat",
+    "page": "Halaman {page} dari {pages}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "noMatches": "Tidak ada baris yang cocok dengan pencarian Anda."
+  },
+  "pdf": {
+    "fallback": "Jika PDF tidak muncul, browser Anda mungkin memblokir penampil bawaan.",
+    "openInNewTab": "Buka di tab baru"
   }
 }

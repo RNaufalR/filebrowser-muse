@@ -6,7 +6,7 @@
     @mousemove="toggleNavigation"
     @touchstart="toggleNavigation"
   >
-    <header-bar v-if="isPdf || isEpub || isCsv || showNav">
+    <header-bar v-if="isPdf || isEpub || isCsv || isZip || showNav">
       <action icon="close" :label="$t('buttons.close')" @action="close()" />
       <title>{{ name }}</title>
       <action
@@ -49,7 +49,8 @@
         <action
           :disabled="layoutStore.loading"
           v-if="
-            ['image', 'audio', 'video'].includes(fileStore.req?.type || '') &&
+            (['image', 'audio', 'video'].includes(fileStore.req?.type || '') ||
+              isPdf) &&
             authStore.user?.perm.download
           "
           icon="open_in_new"
@@ -104,6 +105,10 @@
           </div>
         </div>
         <CsvViewer v-else-if="isCsv" :content="csvContent" :error="csvError" />
+        <ArchiveViewer
+          v-else-if="isZip && fileStore.req"
+          :file="fileStore.req"
+        />
         <ExtendedImage
           v-else-if="fileStore.req?.type == 'image'"
           :src="previewUrl"
@@ -124,7 +129,25 @@
           :options="videoOptions"
         >
         </VideoPlayer>
-        <object v-else-if="isPdf" class="pdf" :data="previewUrl"></object>
+        <div v-else-if="isPdf" class="pdf-wrap">
+          <object class="pdf" :data="previewUrl" type="application/pdf">
+            <!-- Rendered only when the browser cannot display PDFs
+                 inline at all. -->
+            <div class="info">
+              <div class="title">
+                <i class="material-icons">feedback</i>
+                {{ $t("pdf.fallback") }}
+              </div>
+            </div>
+          </object>
+          <div class="pdf-bar">
+            <span>{{ $t("pdf.fallback") }}</span>
+            <a target="_blank" :href="directUrl">
+              <i class="material-icons">open_in_new</i>
+              {{ $t("pdf.openInNewTab") }}
+            </a>
+          </div>
+        </div>
         <div v-else-if="fileStore.req?.type == 'blob'" class="info">
           <div class="title">
             <i class="material-icons">feedback</i>
@@ -152,6 +175,11 @@
         </div>
       </div>
     </template>
+
+    <ImageMetaBar
+      v-if="fileStore.req?.type === 'image'"
+      :file="fileStore.req"
+    />
 
     <button
       @click="prev"
@@ -194,6 +222,8 @@ import Action from "@/components/header/Action.vue";
 import ExtendedImage from "@/components/files/ExtendedImage.vue";
 import VideoPlayer from "@/components/files/VideoPlayer.vue";
 import CsvViewer from "@/components/files/CsvViewer.vue";
+import ArchiveViewer from "@/components/files/ArchiveViewer.vue";
+import ImageMetaBar from "@/components/files/ImageMetaBar.vue";
 import { VueReader } from "vue-reader";
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -314,6 +344,10 @@ const isCsv = computed(
   () =>
     fileStore.req?.extension.toLowerCase() == ".csv" &&
     fileStore.req.size <= CSV_MAX_SIZE
+);
+const isZip = computed(
+  () =>
+    fileStore.req?.extension.toLowerCase() == ".zip" && !fileStore.req?.isDir
 );
 
 const isResizeEnabled = computed(() => resizePreview);

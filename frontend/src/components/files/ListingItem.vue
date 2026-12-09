@@ -8,6 +8,7 @@
     @dragover="dragOver"
     @drop="drop"
     @click="itemClick"
+    @keydown="itemKeydown"
     @mousedown="handleMouseDown"
     @mouseup="handleMouseUp"
     @mouseleave="handleMouseLeave"
@@ -51,14 +52,14 @@
       <p v-if="prefs.columns.size && isDir" class="size" data-order="-1">
         {{ folderSize === undefined ? "…" : filesize(folderSize) }}
       </p>
-      <p v-else-if="prefs.columns.size" class="size" :data-order="humanSize()">
-        {{ humanSize() }}
+      <p v-else-if="prefs.columns.size" class="size" :data-order="humanSize">
+        {{ humanSize }}
       </p>
 
       <p v-if="prefs.columns.type" class="type">{{ typeLabel }}</p>
 
       <p v-if="prefs.columns.modified" class="modified">
-        <time :datetime="modified">{{ humanTime() }}</time>
+        <time :datetime="modified">{{ humanTime }}</time>
       </p>
     </div>
   </div>
@@ -155,16 +156,19 @@ const isThumbsEnabled = computed(() => {
   return enableThumbs;
 });
 
-const humanSize = () => {
-  return props.type == "invalid_link" ? "invalid link" : filesize(props.size);
-};
+/* Computeds, not template methods (doc Phase 3 performance): as
+   methods these re-ran filesize/dayjs formatting for every visible
+   item on every render; computeds cache per item until props change. */
+const humanSize = computed(() =>
+  props.type == "invalid_link" ? "invalid link" : filesize(props.size)
+);
 
-const humanTime = () => {
+const humanTime = computed(() => {
   if (!props.readOnly && authStore.user?.dateFormat) {
     return dayjs(props.modified).format("L LT");
   }
   return dayjs(props.modified).fromNow();
-};
+});
 
 const dragStart = () => {
   if (fileStore.selectedCount === 0) {
@@ -273,6 +277,20 @@ const drop = async (event: Event) => {
   }
 
   action(false, false);
+};
+
+/* Keyboard operation for the role="button" root (doc Phase 2, §5.3):
+   a div does not fire click on Enter/Space natively, so both keys are
+   handled explicitly — Enter activates (open/select, same path as a
+   click) and Space toggles selection without scrolling the page. */
+const itemKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    itemClick(event);
+  } else if (event.key === " ") {
+    event.preventDefault();
+    click(event);
+  }
 };
 
 const itemClick = (event: Event | KeyboardEvent) => {

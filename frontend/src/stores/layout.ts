@@ -8,10 +8,14 @@ export const useLayoutStore = defineStore("layout", {
     loading: boolean;
     prompts: PopupProps[];
     showShell: boolean | null;
+    detailsOpen: boolean;
+    paletteOpen: boolean;
   } => ({
     loading: false,
     prompts: [],
     showShell: false,
+    detailsOpen: false,
+    paletteOpen: false,
   }),
   getters: {
     currentPrompt(state) {
@@ -28,6 +32,15 @@ export const useLayoutStore = defineStore("layout", {
     // no context as first argument, use `this` instead
     toggleShell() {
       this.showShell = !this.showShell;
+    },
+    toggleDetails() {
+      this.detailsOpen = !this.detailsOpen;
+    },
+    setDetails(open: boolean) {
+      this.detailsOpen = open;
+    },
+    setPalette(open: boolean) {
+      this.paletteOpen = open;
     },
     setCloseOnPrompt(closeFunction: () => Promise<string>, onPrompt: string) {
       const prompt = this.prompts.find((prompt) => prompt.prompt === onPrompt);

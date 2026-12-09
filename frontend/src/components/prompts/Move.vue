@@ -60,6 +60,7 @@ import { mapActions, mapState, mapWritableState } from "pinia";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 import { useAuthStore } from "@/stores/auth";
+import { usePreferencesStore } from "@/stores/preferences";
 import FileList from "./FileList.vue";
 import { files as api } from "@/api";
 import buttons from "@/utils/buttons";
@@ -88,6 +89,7 @@ export default {
   },
   methods: {
     ...mapActions(useLayoutStore, ["showHover", "closeHovers"]),
+    ...mapActions(usePreferencesStore, ["updateFavoritePath"]),
     move: async function (event) {
       event.preventDefault();
       const items = [];
@@ -111,6 +113,10 @@ export default {
         await api
           .move(items, overwrite, rename)
           .then(() => {
+            // Favourites follow moved items to their new location
+            for (const item of items) {
+              this.updateFavoritePath(item.from, item.to);
+            }
             buttons.success("move");
             this.preselect = removePrefix(items[0].to);
             if (this.user.redirectAfterCopyMove)

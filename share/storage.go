@@ -36,16 +36,17 @@ func (s *Storage) All() ([]*Link, error) {
 		return nil, err
 	}
 
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
+	return s.purgeExpired(links)
+}
 
-	return links, nil
+// AllIncludingExpired returns every stored link without purging
+// expired ones. It exists for administrative accounting (doc
+// Phase 8): All() deletes expired links as a side effect, so an
+// "expired" count taken from it would always read zero. Callers must
+// not serve links obtained here without the expiry checks GetByHash
+// performs.
+func (s *Storage) AllIncludingExpired() ([]*Link, error) {
+	return s.back.All()
 }
 
 // FindByUserID wraps a StorageBackend.FindByUserID.
@@ -56,16 +57,7 @@ func (s *Storage) FindByUserID(id uint) ([]*Link, error) {
 		return nil, err
 	}
 
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
-
-	return links, nil
+	return s.purgeExpired(links)
 }
 
 // GetByHash wraps a StorageBackend.GetByHash.
@@ -85,6 +77,27 @@ func (s *Storage) GetByHash(hash string) (*Link, error) {
 	return link, nil
 }
 
+// purgeExpired removes expired links from the list, deleting them from
+// the backend. It builds a new slice instead of removing elements while
+// ranging: the previous in-place removal shifted the backing array
+// mid-iteration and could skip an expired link that followed another
+// expired link, leaving it listed (access was still blocked by
+// GetByHash, but enumeration lied).
+func (s *Storage) purgeExpired(links []*Link) ([]*Link, error) {
+	now := time.Now().Unix()
+	live := links[:0]
+	for _, link := range links {
+		if link.Expire != 0 && link.Expire <= now {
+			if err := s.Delete(link.Hash); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		live = append(live, link)
+	}
+	return live, nil
+}
+
 // GetPermanent wraps a StorageBackend.GetPermanent
 func (s *Storage) GetPermanent(path string, id uint) (*Link, error) {
 	return s.back.GetPermanent(path, id)
@@ -98,16 +111,7 @@ func (s *Storage) Gets(path string, id uint) ([]*Link, error) {
 		return nil, err
 	}
 
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
-
-	return links, nil
+	return s.purgeExpired(links)
 }
 
 // Save wraps a StorageBackend.Save

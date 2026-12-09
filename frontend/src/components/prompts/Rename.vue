@@ -45,6 +45,7 @@
 import { mapActions, mapState, mapWritableState } from "pinia";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
+import { usePreferencesStore } from "@/stores/preferences";
 import url from "@/utils/url";
 import { files as api } from "@/api";
 import { removePrefix } from "@/api/utils";
@@ -83,6 +84,7 @@ export default {
   },
   methods: {
     ...mapActions(useLayoutStore, ["closeHovers"]),
+    ...mapActions(usePreferencesStore, ["updateFavoritePath"]),
     cancel: function () {
       this.closeHovers();
     },
@@ -104,6 +106,8 @@ export default {
 
       try {
         await api.move([{ from: oldLink, to: newLink }]);
+        // Favourites follow the renamed item (and anything inside it)
+        this.updateFavoritePath(oldLink, newLink);
         if (!this.isListing) {
           this.$router.push({ path: newLink });
           return;

@@ -1,6 +1,7 @@
 package fbhttp
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -161,4 +162,50 @@ func signShareTestToken(t *testing.T, id uint, username string, perm users.Permi
 		t.Fatalf("failed to sign token: %v", err)
 	}
 	return signed
+}
+
+// The share hash is a bearer credential, so newly created shares must
+// carry at least 128 bits of entropy (16 random bytes, encoded as 22
+// base64url characters). Legacy 8-character hashes remain valid for
+// access; only issuance changed.
+func TestSharePostHandlerIssuesHighEntropyHash(t *testing.T) {
+	root := t.TempDir()
+	userScope := filepath.Join(root, "user")
+	if err := os.MkdirAll(userScope, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userScope, "file.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	key := []byte("test-signing-key")
+	perm := users.Permissions{Share: true, Download: true}
+	st := scopedUserStorage(t, userScope, perm, key)
+	signed := signToken(t, perm, key)
+
+	req, _ := http.NewRequest(http.MethodPost, "/file.txt", strings.NewReader(`{}`))
+	req.Header.Set("X-Auth", signed)
+	rec := httptest.NewRecorder()
+	handle(sharePostHandler, "", st, &settings.Server{Root: root}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d body=%q", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Hash    string `json:"hash"`
+		Created int64  `json:"created"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if delta := time.Now().Unix() - resp.Created; delta < 0 || delta > 60 {
+		t.Fatalf("created timestamp not set from server clock: %d", resp.Created)
+	}
+	raw, err := base64.URLEncoding.DecodeString(resp.Hash)
+	if err != nil {
+		t.Fatalf("hash is not base64url: %v", err)
+	}
+	if len(raw) < 16 {
+		t.Fatalf("share hash entropy too low: %d bytes (%q)", len(raw), resp.Hash)
+	}
 }

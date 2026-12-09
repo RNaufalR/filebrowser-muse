@@ -17,7 +17,18 @@
           <option :value="[',', ';']">
             {{ $t("files.csvSeparators.both") }}
           </option>
+          <option :value="['\t']">
+            {{ $t("files.csvSeparators.tab") }}
+          </option>
         </select>
+      </div>
+      <div class="header-select">
+        <input
+          v-model="searchQuery"
+          class="input input--block"
+          :placeholder="$t('csv.searchPlaceholder')"
+          :aria-label="$t('csv.searchPlaceholder')"
+        />
       </div>
       <div class="header-select" v-if="isEncodedContent">
         <label for="fileEncoding">{{ $t("files.fileEncoding") }}</label>
@@ -62,17 +73,29 @@
       <i class="material-icons">description</i>
       <p>{{ $t("files.lonely") }}</p>
     </div>
+    <div v-else-if="processedRows.length === 0" class="csv-empty">
+      <i class="material-icons">search_off</i>
+      <p>{{ $t("csv.noMatches") }}</p>
+    </div>
     <div v-else class="csv-table-container" @wheel.stop @touchmove.stop>
       <table class="csv-table">
         <thead>
           <tr>
-            <th v-for="(header, index) in parsed.headers" :key="index">
+            <th
+              v-for="(header, index) in parsed.headers"
+              :key="index"
+              class="csv-sortable"
+              @click="toggleSort(index)"
+            >
               {{ header || `Column ${index + 1}` }}
+              <i v-if="sortColumn === index" class="material-icons">
+                {{ sortDir === "asc" ? "arrow_drop_up" : "arrow_drop_down" }}
+              </i>
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, rowIndex) in parsed.rows" :key="rowIndex">
+          <tr v-for="(row, rowIndex) in pageData.rows" :key="rowIndex">
             <td v-for="(cell, cellIndex) in row" :key="cellIndex">
               {{ cell }}
             </td>
@@ -80,11 +103,35 @@
         </tbody>
       </table>
       <div class="csv-footer">
-        <div class="csv-info" v-if="parsed.rows.length > 100">
+        <div class="csv-info">
           <i class="material-icons">info</i>
           <span>
-            {{ $t("files.showingRows", { count: parsed.rows.length }) }}
+            {{ $t("files.showingRows", { count: processedRows.length }) }}
           </span>
+        </div>
+        <div class="csv-pagination" v-if="pageData.totalPages > 1">
+          <button
+            class="button button--flat"
+            :disabled="pageData.page <= 1"
+            @click="currentPage--"
+          >
+            {{ $t("csv.previous") }}
+          </button>
+          <span>
+            {{
+              $t("csv.page", {
+                page: pageData.page,
+                pages: pageData.totalPages,
+              })
+            }}
+          </span>
+          <button
+            class="button button--flat"
+            :disabled="pageData.page >= pageData.totalPages"
+            @click="currentPage++"
+          >
+            {{ $t("csv.next") }}
+          </button>
         </div>
       </div>
     </div>
@@ -96,6 +143,7 @@ import { computed, ref, watch, watchEffect } from "vue";
 import { parse } from "csv-parse/browser/esm";
 import { useI18n } from "vue-i18n";
 import { availableEncodings, decode } from "@/utils/encodings";
+import { filterCsvRows, paginateCsvRows, sortCsvRows } from "@/utils/csvTable";
 import DropdownModal from "../DropdownModal.vue";
 
 const { t } = useI18n({});
@@ -126,6 +174,41 @@ const selectedEncoding = ref("utf-8");
 const parsed = ref<CsvData>({ headers: [], rows: [] });
 
 const displayError = ref<string | null>(null);
+
+const searchQuery = ref("");
+const currentPage = ref(1);
+const sortColumn = ref<number | null>(null);
+const sortDir = ref<"asc" | "desc">("asc");
+
+const processedRows = computed(() => {
+  const filtered = filterCsvRows(parsed.value.rows, searchQuery.value);
+  if (sortColumn.value === null) return filtered;
+  return sortCsvRows(filtered, sortColumn.value, sortDir.value);
+});
+
+const pageData = computed(() =>
+  paginateCsvRows(processedRows.value, currentPage.value)
+);
+
+const toggleSort = (column: number) => {
+  if (sortColumn.value !== column) {
+    sortColumn.value = column;
+    sortDir.value = "asc";
+  } else if (sortDir.value === "asc") {
+    sortDir.value = "desc";
+  } else {
+    sortColumn.value = null;
+  }
+};
+
+watch(searchQuery, () => {
+  currentPage.value = 1;
+});
+
+watch(parsed, () => {
+  currentPage.value = 1;
+  sortColumn.value = null;
+});
 
 const isEncodedContent = computed(() => {
   return props.content instanceof ArrayBuffer;
@@ -330,6 +413,22 @@ watch(selectedEncoding, () => {
 .csv-info i {
   font-size: 1.2rem;
   color: var(--blue);
+}
+
+.csv-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.csv-sortable i {
+  font-size: 1rem;
+  vertical-align: middle;
+}
+
+.csv-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .encoding-list {

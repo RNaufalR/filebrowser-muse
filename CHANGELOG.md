@@ -2,6 +2,164 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [Unreleased — fork `muse/modern-filebrowser`]
+
+### Final Audit (post-modernization)
+
+* Full integrity, security, and regression audit of Phases 0–8 with
+  `FINAL_GIT_AUDIT.md`, `DEPLOYMENT_READINESS.md`,
+  `BACKUP_ROLLBACK_PLAN.md`, and `STAGING_DEPLOYMENT_PLAN.md`.
+  No functional changes. Verdict: ready for GitHub publication and
+  isolated staging; not cleared for production (browser E2E blocked,
+  rollback designed but not yet rehearsed, storage Phase 7 partial).
+
+### Admin Dashboard & Observability (doc Phase 8)
+
+* New admin-only **System Overview** page (`/settings/system`) backed
+  by `GET /api/admin/overview`, aggregating only real backend facts:
+  version/commit, process uptime, user and share totals (share
+  statuses classified exactly like the sharing management page),
+  local provider name and proven capabilities, root-volume usage,
+  live readiness checks, in-memory runtime counters, and a security
+  summary derived from a bounded audit-log tail whose window is
+  printed on the page. Metrics the backend cannot observe are listed
+  as unavailable instead of being shown as zero.
+* Request IDs: a valid inbound `X-Request-Id` is honoured, anything
+  else is replaced with a generated ID; IDs propagate to audit
+  entries (`request_id`) and handler error logs.
+* `/health` remains a minimal public liveness probe; readiness
+  semantics are documented in `docs/architecture/health-checks.md`
+  and every metric in `docs/architecture/metrics.md`. No metric
+  persistence or real-time feed was added — counters are in-memory
+  and reset on restart, as stated in the UI.
+
+### Storage Ecosystem & Provider Abstraction (doc Phase 7)
+
+* New `storage/provider` package formalizes how per-user filesystems
+  are constructed: a `Provider` interface with an explicit,
+  test-proven `Capabilities` model. The local filesystem is the
+  reference provider; `User.Clean` now builds filesystems through it
+  with no behaviour change.
+* An SFTP storage provider is implemented at the provider layer and
+  contract-tested against a real (in-process, localhost) SFTP server:
+  mandatory host-key fingerprint verification with no auto-trust
+  mode, dial timeouts, credentials that are redacted from any
+  formatted config or error, and an explicit recursive delete that
+  repairs upstream afero sftpfs's no-op `RemoveAll`.
+* Architecture documentation added: storage audit (including the
+  correction that this codebase exposes no WebDAV), capability
+  matrix, provider design, storage security model, and migration
+  requirements. S3 and WebDAV backends are deferred with documented
+  evidence; remote providers are not yet wired as deployment roots,
+  and version history remains deferred (KI-24).
+
+### Sharing, Version History & Collaboration (doc Phase 6)
+
+* Share links are now issued with 128-bit hashes (previously 48
+  bits); malformed share expiry input returns 400 instead of 500.
+* Shares record their creation time; the management page shows it
+  alongside absolute+relative expiry, a status chip, a password
+  indicator and per-share download counts, plus a summary strip
+  (active / expiring ≤ 7 days / password-protected / cap reached)
+  computed only from list API data.
+* Bulk revoke with confirmation and per-item results (partial
+  success reported as partial); the single-delete path no longer
+  fires its API call un-awaited.
+* Public share password attempts are rate limited (10 failures /
+  5 min per IP+share, then 429), and public share responses carry
+  `Cache-Control: no-store` so revoked shares cannot be resurrected
+  from caches.
+* Audit log no longer records raw share credentials: hashes are
+  replaced by stable `sha256:` pseudonyms and token query values are
+  redacted; public share metadata views are classified as
+  `share.access`.
+* Cross-user share isolation and the revoke/deleted-target lifecycle
+  are covered by new Go tests; expired-link purging no longer skips
+  adjacent expired entries.
+* Version history and collaboration were feasibility-audited and
+  **deferred** with documented blockers and prerequisites
+  (`docs/architecture/version-history.md`,
+  `docs/architecture/collaboration.md`); neither is implemented.
+
+### Universal Preview & Document Tools (doc Phase 5)
+
+* Safe ZIP archive inspection: new read-only `GET /api/archive`
+  endpoint returns central-directory metadata only (entry contents
+  are never read or extracted), with a 512 MiB archive cap, a
+  2000-entry listing cap with truncation flag, decompression-bomb
+  ratio warnings, and per-entry symlink/unsafe-path flags. Preview
+  shows totals and the flagged entries; there is no extract action.
+* Image metadata bar: format, size, natural dimensions, and JPEG
+  EXIF (camera, capture date, orientation) via a new dependency-
+  free parser. GPS coordinates are never read — only a
+  "contains location data" badge is shown.
+* CSV viewer: 100-row pagination, search within the loaded dataset,
+  and non-destructive column sorting on top of the existing
+  csv-parse parser and 5 MiB cap; Tab delimiter added.
+* PDF: kept the browser-native viewer (PDF.js evaluated and
+  deferred with bundle figures); added an open-in-new-tab action
+  and a fallback bar/object fallback for browsers that cannot
+  embed PDFs. Page thumbnails remain unavailable.
+* Office formats (DOCX/XLSX/PPTX) remain download-only; converter
+  options and isolation requirements are documented in
+  `docs/architecture/preview-system.md`.
+
+### Transfer Manager (doc Phase 4)
+
+* Unified upload queue with a per-item status machine (queued,
+  preparing, uploading, paused, retrying, completed, failed,
+  cancelled, needs-attention) replacing aggregate-only counters.
+* True pause/resume for TUS transfers within the page session
+  (offset re-verified against the server via HEAD); per-file
+  pause/resume/cancel/retry/dismiss controls, shown only when the
+  item's transport supports them. The resources fallback cannot
+  pause or resume and says so in the UI.
+* Bounded automatic retries (max 3, exponential backoff) for
+  retryable failures; 401/409 failures become needs-attention
+  instead of being retried blindly (tus retry classification fixed
+  accordingly).
+* Metadata-only persistent queue and history (localStorage, cap
+  50, clearable). After a reload, unfinished transfers return as
+  needs-attention and continue only after the user re-selects a
+  file whose name, size and modification time match; the transfer
+  then restarts from zero. `storeFingerprintForResuming` remains
+  off, by documented decision.
+* Offline events pause TUS transfers; going back online resumes
+  network-paused items. Speed/ETA are shown only when computed
+  from real progress samples.
+
+### Modern File Explorer (doc Phase 3)
+
+* Details side panel beside the listing (type, size, full path +
+  copy, location, modified; image thumbnail; favourite toggle),
+  following the selection; folder properties with async cached total
+  size. No invented MIME/creation metadata.
+* Command palette on Ctrl/Cmd+K: navigation, favourites, folders,
+  refresh, upload/new (permission-gated), view modes, details toggle;
+  combobox/listbox semantics, suppressed inside the Ace editor.
+* Favourites now follow renames/moves and self-heal stale entries.
+* Global search gained an extension filter and a debounced query.
+* Batch rename and multi delete report per-item outcomes; partial
+  failures are reported as partial, never as total success.
+* ListingItem size/time formatting is cached (computeds); listing
+  pipeline benchmarked at 100/1k/10k items (DOM benchmark blocked —
+  no DOM test stack). Virtual scrolling deliberately not applied.
+
+### Accessibility & Design System (doc Phase 2)
+
+* Completed design-token set (semantic colors, typography, spacing,
+  radius, elevation, motion, z-index) in `frontend/src/css/_variables.css`.
+* Removed the global `:focus` outline reset; single visible
+  `:focus-visible` indicator using a `--focus` token; global
+  `prefers-reduced-motion` support.
+* `ListingItem` is keyboard-operable (Enter/Space); dialogs
+  (`BaseModal`) trap and restore focus and expose dialog semantics.
+* Login form gained labels, autocomplete attributes and announced
+  errors; contrast fixes for secondary text and the error banner.
+* Mobile touch targets are at least 44 px in the ≤736 px layout.
+* Fixed the frontend test harness (active Pinia + router mock):
+  Vitest suite is fully green (38/38).
+
 ## [2.63.23](https://github.com/filebrowser/filebrowser/compare/v2.63.22...v2.63.23) (2026-07-27)
 ## [2.63.22](https://github.com/filebrowser/filebrowser/compare/v2.63.21...v2.63.22) (2026-07-27)
 

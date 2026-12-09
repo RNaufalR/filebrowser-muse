@@ -61,6 +61,16 @@
           </select>
         </label>
         <label>
+          {{ t("searchPage.extension") }}
+          <input
+            class="input search-page__ext"
+            type="text"
+            v-model.trim="extensionFilter"
+            placeholder=".pdf"
+            :aria-label="t('searchPage.extension')"
+          />
+        </label>
+        <label>
           {{ t("searchPage.modified") }}
           <select v-model="dateFilter" class="input">
             <option value="any">{{ t("searchPage.anyTime") }}</option>
@@ -128,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import dayjs from "dayjs";
@@ -142,12 +152,14 @@ import {
   loadSearchHistory,
   rememberSearch,
 } from "@/utils/searchHistory";
+import {
+  filterSearchEntries,
+  type DateFilter,
+  type SizeFilter,
+} from "@/utils/searchFilter";
 
 const { t } = useI18n();
 const route = useRoute();
-
-const MB = 1024 * 1024;
-const DAY = 24 * 60 * 60 * 1000;
 
 const loading = ref(true);
 const entries = ref<RecursiveEntry[]>([]);
@@ -156,6 +168,18 @@ const history = ref<string[]>(loadSearchHistory());
 const typeFilter = ref<TypeFilter>("all");
 const sizeFilter = ref("any");
 const dateFilter = ref("any");
+const extensionFilter = ref("");
+
+// The result list filters the whole recursive listing, which can be
+// very large; recompute it only after typing pauses (doc Phase 3).
+const debouncedQuery = ref(query.value);
+let debounceTimer: number | undefined;
+watch(query, (value) => {
+  window.clearTimeout(debounceTimer);
+  debounceTimer = window.setTimeout(() => {
+    debouncedQuery.value = value;
+  }, 250);
+});
 
 const humanTime = (modified: string) => dayjs(modified).fromNow();
 
@@ -165,55 +189,15 @@ const thumbUrl = (entry: RecursiveEntry) =>
     "thumb"
   );
 
-const matchesSize = (entry: RecursiveEntry) => {
-  if (entry.isDir || sizeFilter.value === "any") return true;
-  switch (sizeFilter.value) {
-    case "lt1":
-      return entry.size < MB;
-    case "b1to10":
-      return entry.size >= MB && entry.size < 10 * MB;
-    case "b10to100":
-      return entry.size >= 10 * MB && entry.size < 100 * MB;
-    case "gt100":
-      return entry.size >= 100 * MB;
-    default:
-      return true;
-  }
-};
-
-const matchesDate = (entry: RecursiveEntry) => {
-  if (dateFilter.value === "any") return true;
-  const age = Date.now() - +new Date(entry.modified);
-  switch (dateFilter.value) {
-    case "last7":
-      return age <= 7 * DAY;
-    case "last30":
-      return age <= 30 * DAY;
-    case "lastYear":
-      return age <= 365 * DAY;
-    case "olderYear":
-      return age > 365 * DAY;
-    default:
-      return true;
-  }
-};
-
-const results = computed(() => {
-  const q = query.value.toLowerCase();
-  return entries.value
-    .filter((entry) => {
-      if (q && !entry.name.toLowerCase().includes(q)) return false;
-      if (typeFilter.value !== "all") {
-        const category = categoryOf({
-          isDir: entry.isDir,
-          name: entry.name,
-        });
-        if (category !== typeFilter.value) return false;
-      }
-      return matchesSize(entry) && matchesDate(entry);
-    })
-    .slice(0, 200);
-});
+const results = computed(() =>
+  filterSearchEntries(entries.value, {
+    query: debouncedQuery.value,
+    type: typeFilter.value,
+    size: sizeFilter.value as SizeFilter,
+    date: dateFilter.value as DateFilter,
+    extension: extensionFilter.value,
+  }).slice(0, 200)
+);
 
 const submit = () => {
   history.value = rememberSearch(query.value);
@@ -298,6 +282,10 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 0.4em;
+}
+
+.search-page__ext {
+  width: 6em;
 }
 
 .search-page__count {
