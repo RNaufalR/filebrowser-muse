@@ -29,7 +29,7 @@ func TestSecurityHeadersAreSetByRouter(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'",
+		"Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' data: blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
 		"Referrer-Policy":         "same-origin",
 		"X-Content-Type-Options":  "nosniff",
 		"X-Frame-Options":         "SAMEORIGIN",

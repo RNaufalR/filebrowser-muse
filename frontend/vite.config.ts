@@ -8,7 +8,10 @@ import { compression } from "vite-plugin-compression2";
 const plugins = [
   vue(),
   VueI18nPlugin({
-    include: [path.resolve(__dirname, "./src/i18n/**/*.json")],
+    include: [
+      path.resolve(__dirname, "./src/i18n/en.json"),
+      path.resolve(__dirname, "./src/i18n/id.json"),
+    ],
   }),
   legacy({
     // defaults already drop IE support
